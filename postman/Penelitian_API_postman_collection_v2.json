@@ -1,0 +1,5567 @@
+{
+  "info": {
+    "_postman_id": "3333ebda-434c-4cad-9cda-43429b234ffb",
+    "name": "Sistem Pencatatan Penelitian, Publikasi Karya & HKI (v2 — rapi)",
+    "description": "Koleksi uji REST API Sistem Pencatatan Penelitian, Publikasi Karya & HKI.\n\nSTRUKTUR: satu folder per file route (nomor folder = urutan eksekusi). Nama request: [Peran] Aksi.\nPERAN: Admin, LPPM, Reviewer, Dosen 1/2, Mhs 1/2.\nOTENTIKASI: token diatur di tingkat folder (Authorization -> Bearer) dan diwarisi request. Hanya request dengan peran berbeda yang menimpa.\nURUTAN: jalankan 01 (Login) lebih dulu; setelah itu folder boleh dijalankan berurutan dengan Collection Runner.\nENVIRONMENT: pilih \"Penelitian Local (v2)\". Isi *_email / *_password sesuai akun seed. Token dan ID terisi otomatis.\nPREFIX RUTE: /api/auth, /api/users, /api/admin/users, /api/master, /api/kategori, /api/kolaborator-external, /api/penelitian, /api/publikasi-karya, /api/hki, /api/review, /api/dashboard.\nCATATAN: request bertanda desk \"BELUM diverifikasi\" memakai body tebakan; sesuaikan dengan DTO bila 400.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Auth — auth.routes.ts",
+      "description": "POST /login (publik) • GET /me (authenticate).\nLogin menyimpan token & ID ke environment: <role>_token, dosen1_id, dosen2_id, mhs1_id, mhs2_id. Kredensial diambil dari variabel <role>_email / <role>_password di environment.",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"admin_token\", json.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login LPPM",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{lppm_email}}\",\n  \"password\": \"{{lppm_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"lppm_token\", json.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Reviewer",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{reviewer_email}}\",\n  \"password\": \"{{reviewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"reviewer_token\", json.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Dosen 1",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{dosen1_email}}\",\n  \"password\": \"{{dosen1_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"dosen1_token\", json.data.token);",
+                  "  pm.environment.set(\"dosen1_id\", json.data.user.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Dosen 2",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{dosen2_email}}\",\n  \"password\": \"{{dosen2_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"dosen2_token\", json.data.token);",
+                  "  pm.environment.set(\"dosen2_id\", json.data.user.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Mahasiswa 1",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{mhs1_email}}\",\n  \"password\": \"{{mhs1_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"mhs1_token\", json.data.token);",
+                  "  pm.environment.set(\"mhs1_id\", json.data.user.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Mahasiswa 2",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{mhs2_email}}\",\n  \"password\": \"{{mhs2_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login berhasil (HTTP 200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.token).to.be.a(\"string\");",
+                  "  pm.environment.set(\"mhs2_token\", json.data.token);",
+                  "  pm.environment.set(\"mhs2_id\", json.data.user.user_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Profil pengguna aktif (me)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Berhasil mengambil profil aktif beserta Prodi & Fakultas\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.email).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{dosen1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "02. Users — users.routes.ts",
+      "description": "Sub-folder 1: usersRouter (semua role). Sub-folder 2: adminUsersRouter (Admin saja).",
+      "item": [
+        {
+          "name": "users — usersRouter (/api/users)",
+          "description": "Opsi untuk dropdown. Cukup authenticate, semua role boleh.",
+          "item": [
+            {
+              "name": "[Dosen 1] Opsi dosen",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/users/dosen",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "dosen"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Hanya mengembalikan role Dosen\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  pm.expect(list.every(u => u.role === \"Dosen\")).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Opsi mahasiswa",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/users/mahasiswa",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "mahasiswa"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Hanya mengembalikan role Mahasiswa\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  pm.expect(list.every(u => u.role === \"Mahasiswa\")).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[LPPM] Daftar reviewer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/users/reviewers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "reviewers"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{lppm_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Hanya mengembalikan user dengan role Reviewer\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  pm.expect(list.every(u => u.role === \"Reviewer\")).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{dosen1_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin users — adminUsersRouter (/api/admin/users)",
+          "description": "authorizeRoles(Admin). Akun reviewer uji dibuat dengan email unik ({{$timestamp}}) agar bisa dijalankan berulang; dihapus di folder 10. PUT dan PATCH /:userId berperilaku sama, di sini dipakai PATCH.",
+          "item": [
+            {
+              "name": "[Admin] Daftar semua pengguna",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users?page=1&limit=20",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Buat akun reviewer",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"reviewer.brin.{{$timestamp}}@mitra.or.id\",\n  \"password\": \"Password123!\",\n  \"role\": \"Reviewer\",\n  \"nama_lengkap\": \"Dr. Rina Kusumawati, M.T.\",\n  \"jenkel\": \"Perempuan\",\n  \"instansi\": \"Pusat Riset AI - BRIN\",\n  \"no_hp\": \"081399887766\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Akun reviewer berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  pm.environment.set(\"tmp_user_id\", pm.response.json().data.user_id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Detail pengguna uji",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users/{{tmp_user_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{tmp_user_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah pengguna uji (PATCH)",
+              "request": {
+                "method": "PATCH",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users/{{tmp_user_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{tmp_user_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"instansi\": \"Pusat Riset AI - BRIN (Diperbarui)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Buat akun dosen (dengan prodi_id)",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"dosen.baru@kampus.ac.id\",\n  \"password\": \"Password123!\",\n  \"role\": \"Dosen\",\n  \"nidn\": \"0011223377\",\n  \"prodi_id\": \"{{prodi_id}}\",\n  \"nama_lengkap\": \"Dr. Bagus Prasetyo, M.Kom.\",\n  \"jenkel\": \"Laki_laki\",\n  \"instansi\": \"Universitas Nusantara\",\n  \"jabatan_fungsional\": \"Lektor\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Akun dosen dibuat atau sudah ada\", function () {",
+                      "  pm.expect([201, 409]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03. Master Data — master.routes.ts",
+      "description": "Setiap sub-folder berurutan: daftar -> tambah -> ubah -> hapus. Data uji disimpan di variabel tmp_* dan langsung dihapus di akhir sub-folder, sehingga seluruh folder aman dijalankan berulang. Variabel seed (fakultas_id, prodi_id, kelompok_bidang_id, ...) diisi oleh request GET.",
+      "item": [
+        {
+          "name": "Fakultas — /api/master/fakultas",
+          "description": "GET: semua role. POST/PUT/DELETE: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar fakultas + prodi",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/fakultas",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "fakultas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan fakultas_id & prodi_id pertama\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) {",
+                      "    pm.environment.set(\"fakultas_id\", list[0].fakultas_id);",
+                      "    if (list[0].prodi && list[0].prodi.length > 0) {",
+                      "      pm.environment.set(\"prodi_id\", list[0].prodi[0].prodi_id);",
+                      "    }",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah fakultas",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/fakultas",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "fakultas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode_fakultas\": \"FKIP\",\n  \"nama_fakultas\": \"Fakultas Keguruan dan Ilmu Pendidikan\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_fakultas_id\", String(d.fakultas_id || d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah fakultas",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/fakultas/{{tmp_fakultas_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "fakultas",
+                    "{{tmp_fakultas_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode_fakultas\": \"FKIP\",\n  \"nama_fakultas\": \"Fakultas Keguruan dan Ilmu Pendidikan (Diperbarui)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus fakultas",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/fakultas/{{tmp_fakultas_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "fakultas",
+                    "{{tmp_fakultas_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Prodi — /api/master/prodi",
+          "description": "GET: semua role. POST/PUT/DELETE: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar prodi per fakultas",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/prodi?fakultas_id={{fakultas_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "prodi"
+                  ],
+                  "query": [
+                    {
+                      "key": "fakultas_id",
+                      "value": "{{fakultas_id}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah prodi",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/prodi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "prodi"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fakultas_id\": \"{{fakultas_id}}\",\n  \"kode_prodi\": \"SD-S1\",\n  \"nama_prodi\": \"Sains Data\",\n  \"jenjang\": \"S1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_prodi_id\", String(d.prodi_id || d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah prodi",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/prodi/{{tmp_prodi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "prodi",
+                    "{{tmp_prodi_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fakultas_id\": \"{{fakultas_id}}\",\n  \"kode_prodi\": \"SD-S1\",\n  \"nama_prodi\": \"Sains Data (Diperbarui)\",\n  \"jenjang\": \"S1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus prodi",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/prodi/{{tmp_prodi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "prodi",
+                    "{{tmp_prodi_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Kategori Capaian — /api/master/kategori-capaian",
+          "description": "Dipakai Publikasi Karya & HKI. GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar kategori capaian (PUBLIKASI)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori-capaian?modul=PUBLIKASI",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori-capaian"
+                  ],
+                  "query": [
+                    {
+                      "key": "modul",
+                      "value": "PUBLIKASI"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan kategori_capaian_publikasi_id\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"kategori_capaian_publikasi_id\", list[0].capaian_id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Daftar kategori capaian (HKI)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori-capaian?modul=HKI",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori-capaian"
+                  ],
+                  "query": [
+                    {
+                      "key": "modul",
+                      "value": "HKI"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan kategori_capaian_hki_id\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"kategori_capaian_hki_id\", list[0].capaian_id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah kategori capaian",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori-capaian",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori-capaian"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"CAP-HKI-DESAIN\",\n  \"nama_capaian\": \"Desain Industri & Sirkuit Terpadu\",\n  \"modul\": \"HKI\",\n  \"keterangan\": \"Capaian sertifikat desain industri\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_kategori_capaian_id\", String(d.capaian_id || d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah kategori capaian",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori-capaian/{{tmp_kategori_capaian_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori-capaian",
+                    "{{tmp_kategori_capaian_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"CAP-HKI-DESAIN\",\n  \"nama_capaian\": \"Desain Industri & Sirkuit Terpadu (Diperbarui)\",\n  \"modul\": \"HKI\",\n  \"keterangan\": \"Capaian sertifikat desain industri\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus kategori capaian",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori-capaian/{{tmp_kategori_capaian_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori-capaian",
+                    "{{tmp_kategori_capaian_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Kelompok Bidang — /api/master/kelompok-bidang",
+          "description": "GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar kelompok bidang",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kelompok-bidang",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kelompok-bidang"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan kelompok_bidang_id pertama\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"kelompok_bidang_id\", String(list[0].id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah kelompok bidang",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kelompok-bidang",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kelompok-bidang"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Bidang Uji Postman\",\n  \"is_iptek\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_kelompok_bidang_id\", String(d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah kelompok bidang",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kelompok-bidang/{{tmp_kelompok_bidang_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kelompok-bidang",
+                    "{{tmp_kelompok_bidang_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Bidang Uji Postman (Diperbarui)\",\n  \"is_iptek\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus kelompok bidang",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kelompok-bidang/{{tmp_kelompok_bidang_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kelompok-bidang",
+                    "{{tmp_kelompok_bidang_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Skim Kegiatan — /api/master/skim-kegiatan",
+          "description": "GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar skim kegiatan",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/skim-kegiatan",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "skim-kegiatan"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan skim_id pertama\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"skim_id\", String(list[0].id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah skim kegiatan",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/skim-kegiatan",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "skim-kegiatan"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Skim Uji Postman\",\n  \"keterangan\": \"Data uji, boleh dihapus\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_skim_id\", String(d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah skim kegiatan",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/skim-kegiatan/{{tmp_skim_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "skim-kegiatan",
+                    "{{tmp_skim_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Skim Uji Postman (Diperbarui)\",\n  \"keterangan\": \"Data uji, boleh dihapus\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus skim kegiatan",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/skim-kegiatan/{{tmp_skim_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "skim-kegiatan",
+                    "{{tmp_skim_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Jenis Dokumen — /api/master/jenis-dokumen",
+          "description": "GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar jenis dokumen",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/jenis-dokumen",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "jenis-dokumen"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan jenis_dokumen_id pertama\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"jenis_dokumen_id\", String(list[0].id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah jenis dokumen",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/master/jenis-dokumen",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "jenis-dokumen"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Jenis Dokumen Uji\",\n  \"keterangan\": \"Data uji, boleh dihapus\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_jenis_dokumen_id\", String(d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah jenis dokumen",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/master/jenis-dokumen/{{tmp_jenis_dokumen_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "jenis-dokumen",
+                    "{{tmp_jenis_dokumen_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Jenis Dokumen Uji (Diperbarui)\",\n  \"keterangan\": \"Data uji, boleh dihapus\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus jenis dokumen",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/master/jenis-dokumen/{{tmp_jenis_dokumen_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "jenis-dokumen",
+                    "{{tmp_jenis_dokumen_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Kategori Publikasi — /api/kategori/publikasi",
+          "description": "Router utama /api/kategori. GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar kategori publikasi",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/publikasi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "publikasi"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Daftar kategori publikasi berhasil dimuat\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  const jrn = list.find(k => k.kode === \"JRN-SINTA-1\") || list.find(k => k.nama_kategori === \"JURNAL\");",
+                      "  if (jrn) pm.environment.set(\"kategori_publikasi_id\", jrn.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah kategori publikasi",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/publikasi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "publikasi"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"UJI-PUB-01\",\n  \"nama_kategori\": \"UJI PUBLIKASI\",\n  \"tingkatan\": \"Nasional\",\n  \"point\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_kategori_publikasi_id\", String(d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah kategori publikasi",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/publikasi/{{tmp_kategori_publikasi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "publikasi",
+                    "{{tmp_kategori_publikasi_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"UJI-PUB-01\",\n  \"nama_kategori\": \"UJI PUBLIKASI (Diperbarui)\",\n  \"tingkatan\": \"Nasional\",\n  \"point\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus kategori publikasi",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/publikasi/{{tmp_kategori_publikasi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "publikasi",
+                    "{{tmp_kategori_publikasi_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Kategori HKI — /api/kategori/hki",
+          "description": "Router utama /api/kategori. GET: semua role; tulis: Admin.",
+          "item": [
+            {
+              "name": "[Dosen 1] Daftar kategori HKI",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/hki",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "hki"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Daftar kategori HKI berhasil dimuat\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Tambah kategori HKI",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/hki",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "hki"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"UJI-HKI-01\",\n  \"nama_kategori\": \"UJI HKI\",\n  \"point\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_kategori_hki_id\", String(d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Ubah kategori HKI",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/hki/{{tmp_kategori_hki_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "hki",
+                    "{{tmp_kategori_hki_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kode\": \"UJI-HKI-01\",\n  \"nama_kategori\": \"UJI HKI (Diperbarui)\",\n  \"point\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Body BELUM diverifikasi terhadap DTO/controller (file controller tidak disertakan). Jika respons 400, sesuaikan nama field dengan DTO."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus kategori HKI",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/hki/{{tmp_kategori_hki_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "hki",
+                    "{{tmp_kategori_hki_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{admin_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Kolaborator Eksternal — /api/kolaborator-external",
+          "description": "GET: semua role. POST/PUT: Dosen, Mahasiswa, Admin. DELETE: Admin saja.",
+          "item": [
+            {
+              "name": "[Dosen 1] Cari kolaborator eksternal",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/kolaborator-external?search=Tokyo",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kolaborator-external"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "Tokyo"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Simpan ext1_id otomatis ke environment\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const list = pm.response.json().data;",
+                      "  if (list.length > 0) pm.environment.set(\"ext1_id\", list[0].ext_id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Tambah kolaborator eksternal",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/kolaborator-external",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kolaborator-external"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{dosen1_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Assoc. Prof. Michael Tan\",\n  \"negara\": \"Singapura\",\n  \"instansi\": \"National University of Singapore\",\n  \"jenkel\": \"Laki_laki\",\n  \"email\": \"m.tan@nus.edu.sg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dibuat & ID disimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "  const d = pm.response.json().data;",
+                      "  pm.environment.set(\"tmp_ext_id\", String(d.ext_id || d.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Detail kolaborator eksternal",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/kolaborator-external/{{tmp_ext_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kolaborator-external",
+                    "{{tmp_ext_id}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Ubah kolaborator eksternal",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/kolaborator-external/{{tmp_ext_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kolaborator-external",
+                    "{{tmp_ext_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Assoc. Prof. Michael Tan\",\n  \"negara\": \"Singapura\",\n  \"instansi\": \"National University of Singapore (Diperbarui)\",\n  \"jenkel\": \"Laki_laki\",\n  \"email\": \"m.tan@nus.edu.sg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil diubah\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Admin] Hapus kolaborator eksternal",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/kolaborator-external/{{tmp_ext_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kolaborator-external",
+                    "{{tmp_ext_id}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Berhasil dihapus\", function () {",
+                      "  pm.expect([200, 204]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{dosen1_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alias rute (GET saja)",
+          "description": "Rute alias /api/master/kategori/* dan /api/kategori/capaian. Hanya GET yang dibuatkan request. POST/PUT/DELETE alias memakai handler yang sama dengan rute utama (create/update/delete KategoriPublikasi, KategoriHki, KategoriCapaian) sehingga tidak digandakan.",
+          "item": [
+            {
+              "name": "[Dosen 1] Alias: daftar kategori publikasi",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori/publikasi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori",
+                    "publikasi"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Alias: daftar kategori HKI",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori/hki",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori",
+                    "hki"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Alias: daftar kategori capaian",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/master/kategori/capaian",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "master",
+                    "kategori",
+                    "capaian"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Dosen 1] Alias: daftar kategori capaian (/api/kategori)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/kategori/capaian",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "kategori",
+                    "capaian"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 2xx\", function () {",
+                      "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{dosen1_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04. Penelitian — penelitian.routes.ts",
+      "description": "Baca: semua role (Mahasiswa read-only). Tulis: guardPenelitianMutation (Mahasiswa -> 403). PUT dan PATCH berperilaku sama (dipakai PATCH).",
+      "item": [
+        {
+          "name": "[Dosen 1] Tambah penelitian",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "kelompok_bidang_id",
+                  "value": "{{kelompok_bidang_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "skim_id",
+                  "value": "{{skim_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "judul_kegiatan",
+                  "value": "Pengembangan Sistem Deteksi Dini Anomali Jaringan Berbasis Deep Learning",
+                  "type": "text"
+                },
+                {
+                  "key": "lokasi_kegiatan",
+                  "value": "Bandar Lampung",
+                  "type": "text"
+                },
+                {
+                  "key": "tahun_usulan",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "tahun_kegiatan",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "tahun_pelaksanaan",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "tahun_pelaksanaan_ke",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "lama_kegiatan",
+                  "value": "1 Tahun",
+                  "type": "text"
+                },
+                {
+                  "key": "dana_dikti",
+                  "value": "45000000",
+                  "type": "text"
+                },
+                {
+                  "key": "dana_perguruan_tinggi",
+                  "value": "10000000",
+                  "type": "text"
+                },
+                {
+                  "key": "dana_institusi_lain",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "no_sk_penugasan",
+                  "value": "045/UN-LPPM/SK-PEN/2026",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_sk_penugasan",
+                  "value": "2026-03-01",
+                  "type": "text"
+                },
+                {
+                  "key": "point",
+                  "value": "500",
+                  "type": "text"
+                },
+                {
+                  "key": "anggota",
+                  "value": "[{\"user_id\":\"{{dosen1_id}}\",\"peran\":\"ketua\"},{\"user_id\":\"{{dosen2_id}}\",\"peran\":\"anggota\"},{\"user_id\":\"{{mhs1_id}}\",\"peran\":\"anggota\"},{\"ext_id\":\"{{ext1_id}}\",\"peran\":\"anggota\"}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen",
+                  "value": "[{\"nama_dok\":\"Proposal & SK Kontrak Penelitian\",\"jenis_dokumen_id\":1,\"keterangan\":\"Proposal resmi yang disetujui\",\"tautan_dok\":\"https://repo.kampus.ac.id/proposal-riset-2026.pdf\",\"fileKey\":\"dokumen_file_0\"}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen_file_0",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/addPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "addPenelitian"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Penelitian berhasil dibuat (HTTP 201)\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.environment.set(\"penelitian_id\", data.penelitian_id);",
+                  "  if (data.dokumen && data.dokumen.length > 0) {",
+                  "    pm.environment.set(\"penelitian_dokumen_id\", data.dokumen[0].dokumen_id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Daftar penelitian",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/getDataPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "getDataPenelitian"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Opsi penelitian (litabmas)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/opsiPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "opsiPenelitian"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Detail penelitian",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/detailPenelitian/{{penelitian_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "detailPenelitian",
+                "{{penelitian_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Daftar penelitian (read-only, is_owner=false)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/getDataPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "getDataPenelitian"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mahasiswa dapat melihat penelitian yang diikuti dengan is_owner = false\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json().data;",
+                  "  pm.expect(list.every(item => item.is_owner === false)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Detail penelitian yang diikuti (read-only)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/detailPenelitian/{{penelitian_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "detailPenelitian",
+                "{{penelitian_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Edit penelitian",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/editPenelitian/{{penelitian_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "editPenelitian",
+                "{{penelitian_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lokasi_kegiatan\": \"Bandar Lampung & Jakarta\",\n  \"dana_perguruan_tinggi\": 15000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Tambah dokumen",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "penelitian_id",
+                  "value": "{{penelitian_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_dok",
+                  "value": "Laporan Kemajuan Tahap 1",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis_dokumen_id",
+                  "value": "{{jenis_dokumen_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "keterangan",
+                  "value": "Laporan capaian 70%",
+                  "type": "text"
+                },
+                {
+                  "key": "tautan_dok",
+                  "value": "https://repo.kampus.ac.id/lap-kemajuan-2026.pdf",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/addDokumenPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "addDokumenPenelitian"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dokumen tambahan penelitian berhasil disimpan\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.environment.set(\"penelitian_dokumen_id\", pm.response.json().data.dokumen_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Detail dokumen",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/detailDokumen/{{penelitian_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "detailDokumen",
+                "{{penelitian_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Edit dokumen",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/editDokumen/{{penelitian_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "editDokumen",
+                "{{penelitian_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_dok\": \"Laporan Kemajuan Penelitian (Revisi Final)\",\n  \"keterangan\": \"Laporan capaian 85%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Hapus dokumen",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/deleteDokumen/{{penelitian_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "deleteDokumen",
+                "{{penelitian_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{dosen1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05. Publikasi Karya — publikasi.routes.ts",
+      "description": "Tulis: guardKaryaMutation (Dosen, Mahasiswa, Admin). PUT dan PATCH berperilaku sama (dipakai PATCH).",
+      "item": [
+        {
+          "name": "[Dosen 1] Tambah publikasi (jurnal)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "kategori_id",
+                  "value": "{{kategori_publikasi_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "kategori_capaian_id",
+                  "value": "{{kategori_capaian_publikasi_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "penelitian_id",
+                  "value": "{{penelitian_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis",
+                  "value": "JURNAL",
+                  "type": "text"
+                },
+                {
+                  "key": "judul_artikel",
+                  "value": "Deep Anomaly Detection pada Jaringan Kampus Menggunakan Transformer",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_jurnal",
+                  "value": "Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK)",
+                  "type": "text"
+                },
+                {
+                  "key": "tautan_jurnal",
+                  "value": "https://jtiik.ub.ac.id",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_terbit",
+                  "value": "2026-08-15",
+                  "type": "text"
+                },
+                {
+                  "key": "volume",
+                  "value": "13",
+                  "type": "text"
+                },
+                {
+                  "key": "nomor",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "halaman",
+                  "value": "411-422",
+                  "type": "text"
+                },
+                {
+                  "key": "jumlah_halaman",
+                  "value": "12",
+                  "type": "text"
+                },
+                {
+                  "key": "penerbit",
+                  "value": "Universitas Brawijaya",
+                  "type": "text"
+                },
+                {
+                  "key": "doi",
+                  "value": "10.25126/jtiik.2026.{{$timestamp}}",
+                  "type": "text"
+                },
+                {
+                  "key": "issn",
+                  "value": "2355-7699",
+                  "type": "text"
+                },
+                {
+                  "key": "e_issn",
+                  "value": "2528-6579",
+                  "type": "text"
+                },
+                {
+                  "key": "penulis",
+                  "value": "[{\"user_id\":\"{{dosen1_id}}\",\"urutan\":1,\"peran\":\"Penulis\",\"correspond\":false},{\"user_id\":\"{{dosen2_id}}\",\"urutan\":2,\"peran\":\"Penulis\",\"correspond\":true},{\"user_id\":\"{{mhs2_id}}\",\"urutan\":3,\"peran\":\"Penulis\",\"correspond\":false}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen",
+                  "value": "[{\"nama_dok\":\"Full Paper Artikel Jurnal\",\"jenis_dokumen_id\":5,\"keterangan_dok\":\"Artikel terbit\",\"tautan_dok\":\"https://jtiik.ub.ac.id/article/991.pdf\",\"fileKey\":\"dokumen_file_0\"}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen_file_0",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/addPublikasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "addPublikasi"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publikasi Karya berhasil ditambahkan (HTTP 201)\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.environment.set(\"publikasi_id\", data.publikasi_id);",
+                  "  if (data.dokumen && data.dokumen.length > 0) {",
+                  "    pm.environment.set(\"publikasi_dokumen_id\", data.dokumen[0].dokumen_id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Daftar publikasi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/getPublikasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "getPublikasi"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Detail publikasi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/detailPublikasi/{{publikasi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "detailPublikasi",
+                "{{publikasi_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 2] Edit publikasi (corresponding author)",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/editPublikasi/{{publikasi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "editPublikasi",
+                "{{publikasi_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen2_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keterangan\": \"Diperbarui oleh Corresponding Author (Dosen 2)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Corresponding Author diizinkan mengedit publikasi\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Tambah dokumen",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "publikasi_id",
+                  "value": "{{publikasi_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_dok",
+                  "value": "Bukti Korespondensi & LoA",
+                  "type": "text"
+                },
+                {
+                  "key": "tautan_dok",
+                  "value": "https://repo.kampus.ac.id/loa-jtiik-991.pdf",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/addDokumen",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "addDokumen"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dokumen publikasi berhasil ditambahkan\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.environment.set(\"publikasi_dokumen_id\", pm.response.json().data.dokumen_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Detail dokumen",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/detailDokumen/{{publikasi_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "detailDokumen",
+                "{{publikasi_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Edit dokumen",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/editDokumen/{{publikasi_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "editDokumen",
+                "{{publikasi_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_dok\": \"Bukti Korespondensi Reviewer & LoA Resmi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Hapus dokumen",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/deleteDokumen/{{publikasi_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "deleteDokumen",
+                "{{publikasi_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{dosen1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "06. HKI — hki.routes.ts",
+      "description": "Tulis: guardKaryaMutation (Dosen, Mahasiswa, Admin). PUT dan PATCH berperilaku sama (dipakai PATCH).",
+      "item": [
+        {
+          "name": "[Mhs 1] Opsi jenis HKI (13 jenis standar SISTER)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/hki/opsiJenisHki",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "opsiJenisHki"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Tambah HKI (paten sederhana, auto-kategori)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "penelitian_id",
+                  "value": "{{penelitian_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "kategori_capaian_id",
+                  "value": "{{kategori_capaian_hki_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis_hki",
+                  "value": "Paten Sederhana",
+                  "type": "text"
+                },
+                {
+                  "key": "judul_hki",
+                  "value": "Alat Pemantau Kualitas Air Tambak IoT Hemat Energi",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_terbit_hki",
+                  "value": "2026-09-10",
+                  "type": "text"
+                },
+                {
+                  "key": "nomor_paten",
+                  "value": "IDS000008812",
+                  "type": "text"
+                },
+                {
+                  "key": "pemberi_paten",
+                  "value": "DJKI Kementerian Hukum RI",
+                  "type": "text"
+                },
+                {
+                  "key": "penulis",
+                  "value": "[{\"user_id\":\"{{mhs1_id}}\",\"urutan\":1,\"peran\":\"Penemu/Inventor\",\"correspond\":true},{\"user_id\":\"{{dosen1_id}}\",\"urutan\":2,\"peran\":\"Penemu/Inventor\",\"correspond\":false},{\"user_id\":\"{{mhs2_id}}\",\"urutan\":3,\"peran\":\"Penemu/Inventor\",\"correspond\":false}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen",
+                  "value": "[{\"nama_dok\":\"Sertifikat Paten Sederhana DJKI\",\"jenis_dokumen_id\":8,\"keterangan_dok\":\"Sertifikat resmi\",\"tautan_dok\":\"https://pdki-indonesia.dgip.go.id/sertifikat/IDS000008812.pdf\",\"fileKey\":\"dokumen_file_0\"}]",
+                  "type": "text"
+                },
+                {
+                  "key": "dokumen_file_0",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/hki/addHki",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "addHki"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HKI berhasil ditambahkan dengan auto-mapping kategori NASIONAL\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.kategori.nama_kategori).to.eql(\"NASIONAL\");",
+                  "  pm.environment.set(\"hki_id\", data.hki_id);",
+                  "  if (data.dokumen && data.dokumen.length > 0) {",
+                  "    pm.environment.set(\"hki_dokumen_id\", data.dokumen[0].dokumen_id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Daftar HKI",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/hki/getDataHki",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "getDataHki"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Detail HKI",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/hki/detailHki/{{hki_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "detailHki",
+                "{{hki_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Edit HKI",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/hki/editHki/{{hki_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "editHki",
+                "{{hki_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keterangan\": \"Telah diuji coba pada mitra tambak udang Lampung Timur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Tambah dokumen",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "hki_id",
+                  "value": "{{hki_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_dok",
+                  "value": "Deskripsi Klaim Spesifikasi Paten",
+                  "type": "text"
+                },
+                {
+                  "key": "tautan_dok",
+                  "value": "https://repo.kampus.ac.id/klaim-paten-8812.pdf",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/hki/addDokumen",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "addDokumen"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dokumen HKI berhasil ditambahkan\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.environment.set(\"hki_dokumen_id\", pm.response.json().data.dokumen_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Detail dokumen",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/hki/detailDokumen/{{hki_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "detailDokumen",
+                "{{hki_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Edit dokumen",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/hki/editDokumen/{{hki_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "editDokumen",
+                "{{hki_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_dok\": \"Deskripsi Spesifikasi & Gambar Teknis Paten\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Hapus dokumen",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/hki/deleteDokumen/{{hki_dokumen_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "deleteDokumen",
+                "{{hki_dokumen_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{mhs1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "07. Review & Validasi — review.routes.ts",
+      "description": "authenticate + canReview (LPPM, Reviewer, Admin). Rute generik: /:modul/:targetId/comment|approve|reject dengan modul = penelitian | publikasi-karya | hki. Alur utama: antrean -> komentar -> approve; HKI: reject -> perbaiki -> approve.",
+      "item": [
+        {
+          "name": "[LPPM] Antrean review penelitian",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/review/penelitian?status=0&page=1&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "penelitian"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "0"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lppm_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Antrean review publikasi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/review/publikasi-karya?status=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "publikasi-karya"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "0"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Antrean review HKI (pengusul Mahasiswa)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/review/hki?role_pengusul=Mahasiswa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "hki"
+              ],
+              "query": [
+                {
+                  "key": "role_pengusul",
+                  "value": "Mahasiswa"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Komentar review penelitian",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/review/penelitian/{{penelitian_id}}/comment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "penelitian",
+                "{{penelitian_id}}",
+                "comment"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor\": 88,\n  \"catatan\": \"Substansi metodologi sangat baik, dokumen kontrak sudah sesuai.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Catatan komentar review berhasil disimpan tanpa mengubah status\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[LPPM] Approve penelitian",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/review/penelitian/{{penelitian_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "penelitian",
+                "{{penelitian_id}}",
+                "approve"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lppm_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor\": 92,\n  \"catatan\": \"Diverifikasi dan disetujui oleh LPPM.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Penelitian Approved (status = 1) & poin terdistribusi\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.updated.status).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Approve publikasi",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/review/publikasi-karya/{{publikasi_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "publikasi-karya",
+                "{{publikasi_id}}",
+                "approve"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor\": 95,\n  \"catatan\": \"Artikel terverifikasi terbit pada jurnal SINTA.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publikasi Approved (status = 1)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.updated.status).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Reject HKI (minta revisi)",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/review/hki/{{hki_id}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "hki",
+                "{{hki_id}}",
+                "reject"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor\": 65,\n  \"catatan\": \"Mohon lengkapi nomor pencatatan DJKI terbaru pada keterangan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HKI Rejected (status = 2)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.updated.status).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Perbaiki HKI yang ditolak (status kembali 0)",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/hki/editHki/{{hki_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "editHki",
+                "{{hki_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keterangan\": \"Revisi selesai: Nomor pencatatan resmi DJKI IDS000008812 terlampir.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HKI otomatis kembali menjadi 0 (Proses)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.status).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[LPPM] Approve HKI hasil perbaikan",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/review/hki/{{hki_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "hki",
+                "{{hki_id}}",
+                "approve"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lppm_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor\": 90,\n  \"catatan\": \"Perbaikan dokumen HKI telah sesuai dan disetujui.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aksi lain (manual — jangan jalankan otomatis)",
+          "description": "Melengkapi kombinasi /:modul/:targetId/(comment|approve|reject) yang tidak ada di alur utama. Jalankan MANUAL pada data berstatus 0 (proses). Dijalankan otomatis setelah approve, hasilnya bisa 400/409.",
+          "item": [
+            {
+              "name": "[Reviewer] Komentar review publikasi",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/review/publikasi-karya/{{publikasi_id}}/comment",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "review",
+                    "publikasi-karya",
+                    "{{publikasi_id}}",
+                    "comment"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skor\": 85,\n  \"catatan\": \"Metadata jurnal sudah lengkap.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Komentar tersimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Reviewer] Komentar review HKI",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/review/hki/{{hki_id}}/comment",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "review",
+                    "hki",
+                    "{{hki_id}}",
+                    "comment"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skor\": 80,\n  \"catatan\": \"Mohon lengkapi bukti pencatatan.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Komentar tersimpan\", function () {",
+                      "  pm.expect([200, 201]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[LPPM] Reject penelitian",
+              "request": {
+                "method": "PATCH",
+                "url": {
+                  "raw": "{{base_url}}/api/review/penelitian/{{penelitian_id}}/reject",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "review",
+                    "penelitian",
+                    "{{penelitian_id}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skor\": 60,\n  \"catatan\": \"Mohon lengkapi dokumen kontrak.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{lppm_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Ditolak\", function () {",
+                      "  pm.expect([200]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "[Reviewer] Reject publikasi",
+              "request": {
+                "method": "PATCH",
+                "url": {
+                  "raw": "{{base_url}}/api/review/publikasi-karya/{{publikasi_id}}/reject",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "review",
+                    "publikasi-karya",
+                    "{{publikasi_id}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skor\": 60,\n  \"catatan\": \"Mohon lengkapi bukti indeksasi.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Ditolak\", function () {",
+                      "  pm.expect([200]).to.include(pm.response.code);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{reviewer_token}}",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{reviewer_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "08. Dashboard — dashboard.routes.ts",
+      "description": "GET / (authenticate). Isi respons bergantung pada role.",
+      "item": [
+        {
+          "name": "[Dosen 1] Dashboard Dosen 1 (akumulasi point_penelitian)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Dashboard Mahasiswa 1 (akumulasi point_penelitian)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[LPPM] Dashboard LPPM (statistik antrean)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lppm_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Reviewer] Dashboard Reviewer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Admin] Dashboard Admin (supervisi + master akademik)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{dosen1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "09. Uji Negatif RBAC & Autentikasi",
+      "description": "Memastikan penjaga akses di route bekerja. 401 = tanpa token (asumsi perilaku authenticate), 403 = role tidak diizinkan.",
+      "item": [
+        {
+          "name": "[Mhs 1] Tambah penelitian -> 403",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/addPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "addPenelitian"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul_kegiatan\": \"Percobaan Ilegal Mahasiswa Buat Penelitian\",\n  \"lokasi_kegiatan\": \"Kampus\",\n  \"tahun_usulan\": 2026,\n  \"tahun_kegiatan\": 2026,\n  \"tahun_pelaksanaan\": 2026,\n  \"lama_kegiatan\": \"1 Tahun\",\n  \"dokumen\": [\n    {\n      \"nama_dok\": \"Proposal\",\n      \"tautan_dok\": \"https://example.com/proposal.pdf\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"WAJIB ditolak 403 Forbidden (Mahasiswa Read-Only di Penelitian)\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().message).to.include(\"read-only\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 2] Edit HKI sebagai anggota biasa -> 403",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/hki/editHki/{{hki_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "editHki",
+                "{{hki_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs2_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul_hki\": \"Percobaan Edit oleh Anggota Penulis Biasa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"WAJIB ditolak 403 Forbidden untuk anggota penulis biasa\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Akses antrean review -> 403",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/review/penelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "review",
+                "penelitian"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dosen1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"WAJIB ditolak 403 Forbidden karena Reviewer kini murni Role terpisah\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tanpa token -> 401",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/getDataPenelitian",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "getDataPenelitian"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ditolak tanpa token\", function () {",
+                  "  pm.expect([401]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Tambah fakultas -> 403 (khusus Admin)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/master/fakultas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "master",
+                "fakultas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_fakultas\": \"XXX\",\n  \"nama_fakultas\": \"Tidak Boleh Dibuat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ditolak\", function () {",
+                  "  pm.expect([403]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Dosen 1] Daftar pengguna admin -> 403",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ditolak\", function () {",
+                  "  pm.expect([403]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Mhs 1] Hapus kolaborator eksternal -> 403 (khusus Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/kolaborator-external/{{ext1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "kolaborator-external",
+                "{{ext1_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ditolak\", function () {",
+                  "  pm.expect([403]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{dosen1_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "10. Pembersihan Data Uji",
+      "description": "Hapus data uji yang dibuat alur di atas. Penghapusan data berstatus disetujui menarik poin kembali (atomik).",
+      "item": [
+        {
+          "name": "[Admin] Hapus penelitian",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/penelitian/deletePenelitian/{{penelitian_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "penelitian",
+                "deletePenelitian",
+                "{{penelitian_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Admin] Hapus publikasi",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/publikasi-karya/deletePublikasi/{{publikasi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publikasi-karya",
+                "deletePublikasi",
+                "{{publikasi_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Admin] Hapus HKI",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/hki/deleteHki/{{hki_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "hki",
+                "deleteHki",
+                "{{hki_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 2xx\", function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Admin] Hapus akun reviewer uji",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/admin/users/{{tmp_user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{tmp_user_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Berhasil dihapus\", function () {",
+                  "  pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ]
+}

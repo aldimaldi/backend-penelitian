@@ -1,0 +1,11 @@
+node_modules/
+dist/
+generated/
+.env
+public/dokumen-penelitian/*
+!public/dokumen-penelitian/.gitkeep
+public/dokumen-publikasi-karya/*
+!public/dokumen-publikasi-karya/.gitkeep
+public/dokumen-hki/*
+!public/dokumen-hki/.gitkeep
+*.log

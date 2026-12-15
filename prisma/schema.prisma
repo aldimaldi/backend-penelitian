@@ -1,0 +1,517 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  Admin
+  LPPM
+  Reviewer
+  Dosen
+  Mahasiswa
+}
+
+enum JenisKelamin {
+  Laki_laki
+  Perempuan
+}
+
+enum ModulCapaian {
+  PUBLIKASI
+  HKI
+  SEMUA
+}
+
+enum TargetModulReview {
+  PENELITIAN
+  PUBLIKASI
+  HKI
+}
+
+enum KeputusanReview {
+  KOMENTAR
+  APPROVE
+  REJECT
+}
+
+// Catatan kolom status utama pada tb_penelitian, tb_publikasi_karya, tb_hki:
+// 0 = Proses (Menunggu Review LPPM/Reviewer), 1 = Diterima (Approved), 2 = Ditolak (Rejected)
+
+// ============================================================================
+// 1. MASTER FAKULTAS & PROGRAM STUDI (DINAMIS)
+// ============================================================================
+
+model Fakultas {
+  fakultas_id   String   @id @default(uuid()) @db.Uuid
+  kode_fakultas String   @unique @db.VarChar(20)
+  nama_fakultas String   @unique @db.VarChar(150)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  prodi Prodi[]
+
+  @@map("master_fakultas")
+}
+
+model Prodi {
+  prodi_id    String   @id @default(uuid()) @db.Uuid
+  fakultas_id String   @db.Uuid
+  kode_prodi  String   @unique @db.VarChar(20)
+  nama_prodi  String   @db.VarChar(150)
+  jenjang     String?  @db.VarChar(20) // Contoh: S1, S2, S3, D3, D4
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  fakultas Fakultas      @relation(fields: [fakultas_id], references: [fakultas_id], onDelete: Restrict)
+  profiles UserProfile[]
+
+  @@unique([fakultas_id, nama_prodi, jenjang])
+  @@index([fakultas_id])
+  @@map("master_prodi")
+}
+
+// ============================================================================
+// 2. PENGGUNA & PROFIL (Reviewer Murni Berdasarkan Role)
+// ============================================================================
+
+model User {
+  user_id    String    @id @default(uuid()) @db.Uuid
+  email      String    @unique @db.VarChar(150)
+  password   String    @db.VarChar(255)
+  role       Role
+  nidn       String?   @unique @db.VarChar(30)
+  npm        String?   @unique @db.VarChar(30)
+  is_active  Boolean   @default(true)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  profile               UserProfile?
+  penelitian_dibuat     Penelitian[]        @relation("PenelitianCreator")
+  penelitian_divalidasi Penelitian[]        @relation("PenelitianValidator")
+  publikasi_dibuat      PublikasiKarya[]    @relation("PublikasiCreator")
+  publikasi_divalidasi  PublikasiKarya[]    @relation("PublikasiValidator")
+  hki_dibuat            Hki[]               @relation("HkiCreator")
+  hki_divalidasi        Hki[]               @relation("HkiValidator")
+  anggota_penelitian    AnggotaPenelitian[]
+  penulis_publikasi     PenulisPublikasi[]
+  penulis_hki           PenulisHki[]
+  review_logs           ReviewLog[]
+
+  @@index([role])
+  @@map("tb_users")
+}
+
+model UserProfile {
+  dp_id              String        @id @default(uuid()) @db.Uuid
+  user_id            String        @unique @db.Uuid
+  prodi_id           String?       @db.Uuid
+  nama_lengkap       String        @db.VarChar(150)
+  jenkel             JenisKelamin?
+  nik                String?       @db.VarChar(20)
+  nip                String?       @db.VarChar(30)
+  no_hp              String?       @db.VarChar(25)
+  instansi           String?       @db.VarChar(200) // Berguna untuk mencatat asal instansi Reviewer maupun internal
+  jabatan_fungsional String?       @db.VarChar(100)
+  point_penelitian   Int           @default(0)
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+
+  user  User   @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  prodi Prodi? @relation(fields: [prodi_id], references: [prodi_id], onDelete: SetNull)
+
+  @@index([prodi_id])
+  @@map("tb_data_pribadi")
+}
+
+// ============================================================================
+// 3. MASTER DATA, KATEGORI CAPAIAN & KOLABORATOR EKSTERNAL
+// ============================================================================
+
+model KolaboratorExternal {
+  ext_id     String        @id @default(uuid()) @db.Uuid
+  nama       String        @db.VarChar(150)
+  negara     String        @db.VarChar(100)
+  instansi   String?       @db.VarChar(200)
+  jenkel     JenisKelamin?
+  nik        String?       @db.VarChar(30)
+  email      String?       @db.VarChar(150)
+  no_hp      String?       @db.VarChar(30)
+  alamat     String?       @db.Text
+  created_at DateTime      @default(now())
+  updated_at DateTime      @updatedAt
+
+  anggota_penelitian AnggotaPenelitian[]
+  penulis_publikasi  PenulisPublikasi[]
+  penulis_hki        PenulisHki[]
+
+  @@index([nama])
+  @@index([instansi])
+  @@map("kolab_external")
+}
+
+model KelompokBidang {
+  id         Int          @id @default(autoincrement())
+  nama       String       @db.VarChar(150)
+  is_iptek   Boolean      @default(true)
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+
+  penelitian Penelitian[]
+
+  @@map("kelompok_bidang")
+}
+
+model SkimKegiatan {
+  id         Int          @id @default(autoincrement())
+  nama       String       @db.VarChar(150)
+  keterangan String?      @db.Text
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+
+  penelitian Penelitian[]
+
+  @@map("skim_kegiatan")
+}
+
+model JenisDokumen {
+  id         Int      @id @default(autoincrement())
+  nama       String   @db.VarChar(150)
+  keterangan String?  @db.Text
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  dokumen_penelitian DokumenPenelitian[]
+  dokumen_publikasi  DokumenPublikasi[]
+  dokumen_hki        DokumenHki[]
+
+  @@map("jenis_dokumen")
+}
+
+model KategoriCapaian {
+  capaian_id   String       @id @default(uuid()) @db.Uuid
+  kode         String       @unique @db.VarChar(30)
+  nama_capaian String       @db.VarChar(150)
+  modul        ModulCapaian @default(SEMUA) // PUBLIKASI | HKI | SEMUA
+  keterangan   String?      @db.Text
+  is_active    Boolean      @default(true)
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+
+  publikasi PublikasiKarya[]
+  hki       Hki[]
+
+  @@unique([nama_capaian, modul])
+  @@index([modul, is_active])
+  @@map("master_kategori_capaian")
+}
+
+model KategoriPublikasi {
+  id            String           @id @default(uuid()) @db.Uuid
+  kode          String           @unique @db.VarChar(30)
+  nama_kategori String           @db.VarChar(100) // JURNAL | BUKU | PROSIDING
+  tingkatan     String           @db.VarChar(100) // SINTA 1..6, SCOPUS Q1..Q4, BER-ISBN, dll.
+  point         Int              @default(0)
+  created_at    DateTime         @default(now())
+  updated_at    DateTime         @updatedAt
+
+  publikasi PublikasiKarya[]
+
+  @@index([nama_kategori])
+  @@map("kategori_publikasi")
+}
+
+model KategoriHki {
+  id            String   @id @default(uuid()) @db.Uuid
+  kode          String   @unique @db.VarChar(30)
+  nama_kategori String   @unique @db.VarChar(100) // LOKAL | NASIONAL | INTERNASIONAL
+  point         Int      @default(0)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  hki Hki[]
+
+  @@map("kategori_hki")
+}
+
+// ============================================================================
+// 4. MODUL PENELITIAN (Dosen Kelola, Mahasiswa Read-Only)
+// ============================================================================
+
+model Penelitian {
+  penelitian_id         String    @id @default(uuid()) @db.Uuid
+  user_id               String    @db.Uuid
+  kelompok_bidang_id    Int?
+  skim_id               Int?
+  judul_kegiatan        String    @db.VarChar(500)
+  lokasi_kegiatan       String    @db.VarChar(255)
+  tahun_usulan          Int
+  tahun_kegiatan        Int
+  tahun_pelaksanaan     Int
+  tahun_pelaksanaan_ke  Int       @default(1)
+  lama_kegiatan         String    @db.VarChar(50)
+  dana_dikti            Decimal   @default(0) @db.Decimal(18, 2)
+  dana_perguruan_tinggi Decimal   @default(0) @db.Decimal(18, 2)
+  dana_institusi_lain   Decimal   @default(0) @db.Decimal(18, 2)
+  no_sk_penugasan       String?   @db.VarChar(150)
+  tgl_sk_penugasan      DateTime? @db.Date
+  point                 Int       @default(0)
+  status                Int       @default(0) // 0: Proses, 1: Diterima, 2: Ditolak
+  catatan_verifikasi    String?   @db.Text
+  verified_by_id        String?   @db.Uuid
+  verified_at           DateTime?
+  is_deleted            Boolean   @default(false)
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+  deleted_at            DateTime?
+
+  creator         User                @relation("PenelitianCreator", fields: [user_id], references: [user_id])
+  verified_by     User?               @relation("PenelitianValidator", fields: [verified_by_id], references: [user_id], onDelete: SetNull)
+  kelompok_bidang KelompokBidang?     @relation(fields: [kelompok_bidang_id], references: [id], onDelete: SetNull)
+  skim            SkimKegiatan?       @relation(fields: [skim_id], references: [id], onDelete: SetNull)
+  anggota         AnggotaPenelitian[]
+  dokumen         DokumenPenelitian[]
+  publikasi       PublikasiKarya[]
+  hki             Hki[]
+  review_logs     ReviewLog[]
+
+  @@index([user_id, is_deleted])
+  @@index([status, is_deleted])
+  @@map("tb_penelitian")
+}
+
+model AnggotaPenelitian {
+  anggota_id    String  @id @default(uuid()) @db.Uuid
+  penelitian_id String  @db.Uuid
+  user_id       String? @db.Uuid
+  ext_id        String? @db.Uuid
+  peran         String  @db.VarChar(50) // 'ketua' | 'anggota'
+  status        Boolean @default(true)
+
+  penelitian Penelitian           @relation(fields: [penelitian_id], references: [penelitian_id], onDelete: Cascade)
+  user       User?                @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  external   KolaboratorExternal? @relation(fields: [ext_id], references: [ext_id], onDelete: SetNull)
+
+  @@index([penelitian_id])
+  @@index([user_id])
+  @@map("anggota_penelitian")
+}
+
+model DokumenPenelitian {
+  dokumen_id       String   @id @default(uuid()) @db.Uuid
+  penelitian_id    String   @db.Uuid
+  jenis_dokumen_id Int?
+  nama_dok         String   @db.VarChar(255)
+  keterangan       String?  @db.Text
+  tautan_dok       String?  @db.Text
+  file             String?  @db.VarChar(255)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  penelitian    Penelitian    @relation(fields: [penelitian_id], references: [penelitian_id], onDelete: Cascade)
+  jenis_dokumen JenisDokumen? @relation(fields: [jenis_dokumen_id], references: [id], onDelete: SetNull)
+
+  @@index([penelitian_id])
+  @@map("dokumen_penelitian")
+}
+
+// ============================================================================
+// 5. MODUL PUBLIKASI KARYA
+// ============================================================================
+
+model PublikasiKarya {
+  publikasi_id        String    @id @default(uuid()) @db.Uuid
+  user_id             String    @db.Uuid
+  kategori_id         String    @db.Uuid
+  kategori_capaian_id String?   @db.Uuid
+  penelitian_id       String?   @db.Uuid
+  jenis               String    @db.VarChar(100) // JURNAL | BUKU | PROSIDING
+  judul_artikel       String    @db.VarChar(500)
+  nama_jurnal         String    @db.VarChar(255)
+  tautan_jurnal       String?   @db.Text
+  tgl_terbit          DateTime? @db.Date
+  volume              String?   @db.VarChar(50)
+  nomor               String?   @db.VarChar(50)
+  halaman             String?   @db.VarChar(50)
+  jumlah_halaman      Int?
+  penerbit            String?   @db.VarChar(200)
+  doi                 String?   @db.VarChar(255)
+  issn                String?   @db.VarChar(50)
+  e_issn              String?   @db.VarChar(50)
+  isbn                String?   @db.VarChar(50)
+  tautan_eksternal    String?   @db.Text
+  keterangan          String?   @db.Text
+  status              Int       @default(0) // 0: Proses, 1: Diterima, 2: Ditolak
+  catatan_verifikasi  String?   @db.Text
+  verified_by_id      String?   @db.Uuid
+  verified_at         DateTime?
+  is_deleted          Boolean   @default(false)
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+  deleted_at          DateTime?
+
+  creator          User               @relation("PublikasiCreator", fields: [user_id], references: [user_id])
+  verified_by      User?              @relation("PublikasiValidator", fields: [verified_by_id], references: [user_id], onDelete: SetNull)
+  kategori         KategoriPublikasi  @relation(fields: [kategori_id], references: [id])
+  kategori_capaian KategoriCapaian?   @relation(fields: [kategori_capaian_id], references: [capaian_id], onDelete: SetNull)
+  penelitian       Penelitian?        @relation(fields: [penelitian_id], references: [penelitian_id], onDelete: SetNull)
+  penulis          PenulisPublikasi[]
+  dokumen          DokumenPublikasi[]
+  review_logs      ReviewLog[]
+
+  @@index([user_id, is_deleted])
+  @@index([status, is_deleted])
+  @@index([kategori_capaian_id])
+  @@map("tb_publikasi_karya")
+}
+
+model PenulisPublikasi {
+  penulis_id   String  @id @default(uuid()) @db.Uuid
+  publikasi_id String  @db.Uuid
+  user_id      String? @db.Uuid
+  ext_id       String? @db.Uuid
+  urutan       Int     @default(1)
+  afiliasi     String? @db.Text
+  peran        String  @default("Penulis") @db.VarChar(50)
+  correspond   Boolean @default(false)
+
+  publikasi PublikasiKarya       @relation(fields: [publikasi_id], references: [publikasi_id], onDelete: Cascade)
+  user      User?                @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  external  KolaboratorExternal? @relation(fields: [ext_id], references: [ext_id], onDelete: SetNull)
+
+  @@index([publikasi_id])
+  @@index([user_id])
+  @@map("penulis_publikasi")
+}
+
+model DokumenPublikasi {
+  dokumen_id       String   @id @default(uuid()) @db.Uuid
+  publikasi_id     String   @db.Uuid
+  jenis_dokumen_id Int?
+  nama_dok         String   @db.VarChar(255)
+  keterangan_dok   String?  @db.Text
+  tautan_dok       String?  @db.Text
+  file             String?  @db.VarChar(255)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  publikasi     PublikasiKarya @relation(fields: [publikasi_id], references: [publikasi_id], onDelete: Cascade)
+  jenis_dokumen JenisDokumen?  @relation(fields: [jenis_dokumen_id], references: [id], onDelete: SetNull)
+
+  @@index([publikasi_id])
+  @@map("dokumen_publikasi")
+}
+
+// ============================================================================
+// 6. MODUL KEKAYAAN INTELEKTUAL (HKI) — SELARAS 1:1 PAYLOAD SISTER
+// ============================================================================
+
+model Hki {
+  hki_id              String    @id @default(uuid()) @db.Uuid
+  user_id             String    @db.Uuid
+  kategori_id         String    @db.Uuid
+  kategori_capaian_id String?   @db.Uuid
+  penelitian_id       String?   @db.Uuid
+  jenis_hki           String    @db.VarChar(150)
+  judul_hki           String    @db.VarChar(500)
+  tgl_terbit_hki      DateTime? @db.Date
+  nomor_paten         String?   @db.VarChar(100)
+  pemberi_paten       String?   @db.VarChar(150)
+  penerbit            String?   @db.VarChar(200)
+  isbn                String?   @db.VarChar(50)
+  jumlah_halaman      Int?
+  tautan_eksternal    String?   @db.Text
+  keterangan          String?   @db.Text
+  status              Int       @default(0) // 0: Proses, 1: Diterima, 2: Ditolak
+  catatan_verifikasi  String?   @db.Text
+  verified_by_id      String?   @db.Uuid
+  verified_at         DateTime?
+  is_deleted          Boolean   @default(false)
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+  deleted_at          DateTime?
+
+  creator          User             @relation("HkiCreator", fields: [user_id], references: [user_id])
+  verified_by      User?            @relation("HkiValidator", fields: [verified_by_id], references: [user_id], onDelete: SetNull)
+  kategori         KategoriHki      @relation(fields: [kategori_id], references: [id])
+  kategori_capaian KategoriCapaian? @relation(fields: [kategori_capaian_id], references: [capaian_id], onDelete: SetNull)
+  penelitian       Penelitian?      @relation(fields: [penelitian_id], references: [penelitian_id], onDelete: SetNull)
+  penulis          PenulisHki[]
+  dokumen          DokumenHki[]
+  review_logs      ReviewLog[]
+
+  @@index([user_id, is_deleted])
+  @@index([status, is_deleted])
+  @@index([kategori_capaian_id])
+  @@map("tb_hki")
+}
+
+model PenulisHki {
+  penulis_id String  @id @default(uuid()) @db.Uuid
+  hki_id     String  @db.Uuid
+  user_id    String? @db.Uuid
+  ext_id     String? @db.Uuid
+  urutan     Int     @default(1)
+  afiliasi   String? @db.Text
+  peran      String  @default("Penemu/Inventor") @db.VarChar(50)
+  correspond Boolean @default(false)
+
+  hki      Hki                  @relation(fields: [hki_id], references: [hki_id], onDelete: Cascade)
+  user     User?                @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  external KolaboratorExternal? @relation(fields: [ext_id], references: [ext_id], onDelete: SetNull)
+
+  @@index([hki_id])
+  @@index([user_id])
+  @@map("penulis_hki")
+}
+
+model DokumenHki {
+  dokumen_id       String   @id @default(uuid()) @db.Uuid
+  hki_id           String   @db.Uuid
+  jenis_dokumen_id Int?
+  nama_dok         String   @db.VarChar(255)
+  keterangan_dok   String?  @db.Text
+  tautan_dok       String?  @db.Text
+  file             String?  @db.VarChar(255)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  hki           Hki           @relation(fields: [hki_id], references: [hki_id], onDelete: Cascade)
+  jenis_dokumen JenisDokumen? @relation(fields: [jenis_dokumen_id], references: [id], onDelete: SetNull)
+
+  @@index([hki_id])
+  @@map("dokumen_hki")
+}
+
+// ============================================================================
+// 7. RIWAYAT REVIEW & VALIDASI (OLEH LPPM, REVIEWER, ADMIN)
+// ============================================================================
+
+model ReviewLog {
+  log_id         String            @id @default(uuid()) @db.Uuid
+  modul          TargetModulReview
+  penelitian_id  String?           @db.Uuid
+  publikasi_id   String?           @db.Uuid
+  hki_id         String?           @db.Uuid
+  reviewer_id    String            @db.Uuid // User LPPM, Reviewer, atau Admin
+  role_saat_aksi String            @db.VarChar(50)
+  keputusan      KeputusanReview   // KOMENTAR | APPROVE | REJECT
+  skor           Int?
+  catatan        String?           @db.Text
+  created_at     DateTime          @default(now())
+
+  penelitian Penelitian?     @relation(fields: [penelitian_id], references: [penelitian_id], onDelete: Cascade)
+  publikasi  PublikasiKarya? @relation(fields: [publikasi_id], references: [publikasi_id], onDelete: Cascade)
+  hki        Hki?            @relation(fields: [hki_id], references: [hki_id], onDelete: Cascade)
+  reviewer   User            @relation(fields: [reviewer_id], references: [user_id], onDelete: Cascade)
+
+  @@index([penelitian_id])
+  @@index([publikasi_id])
+  @@index([hki_id])
+  @@map("tb_review_logs")
+}
