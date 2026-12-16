@@ -376,6 +376,47 @@
               }
             }
           ]
+        },
+        {
+          "name": "[Mhs 1] Logout (akhiri sesi token)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mhs1_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout berhasil (HTTP 200) & hapus mhs1_token\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.environment.set(\"mhs1_token\", \"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ],
       "auth": {
@@ -2732,8 +2773,7 @@
                 {
                   "key": "dokumen_file_0",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -3067,8 +3107,7 @@
                 {
                   "key": "file",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -3357,8 +3396,7 @@
                 {
                   "key": "dokumen_file_0",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -3559,8 +3597,7 @@
                 {
                   "key": "file",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -3844,8 +3881,7 @@
                 {
                   "key": "dokumen_file_0",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -4047,8 +4083,7 @@
                 {
                   "key": "file",
                   "type": "file",
-                  "src": [],
-                  "disabled": true
+                  "src": []
                 }
               ]
             },
@@ -5142,7 +5177,7 @@
                 "exec": [
                   "pm.test(\"WAJIB ditolak 403 Forbidden (Mahasiswa Read-Only di Penelitian)\", function () {",
                   "  pm.response.to.have.status(403);",
-                  "  pm.expect(pm.response.json().message).to.include(\"read-only\");",
+                  "  pm.expect(pm.response.json().status).to.eql(false);",
                   "});"
                 ]
               }

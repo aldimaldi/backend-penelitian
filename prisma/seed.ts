@@ -579,12 +579,12 @@ export async function runSeed(
 
   // Sinkronkan otomatis UUID acak hasil seed ke Postman Local Environment
   if (options.syncPostmanEnv) {
-    const envPath = path.resolve(
-      process.cwd(),
-      'postman',
-      'Penelitian_Local.postman_environment.json'
-    );
-    if (fs.existsSync(envPath)) {
+    const envCandidates = [
+      path.resolve(process.cwd(), 'postman', 'Penelitian_Local_postman_environment_v2.json'),
+      path.resolve(process.cwd(), 'postman', 'Penelitian_Local.postman_environment.json'),
+    ];
+    for (const envPath of envCandidates) {
+      if (!fs.existsSync(envPath)) continue;
       try {
         const envJson = JSON.parse(fs.readFileSync(envPath, 'utf8'));
         const replacements: Record<string, string> = {

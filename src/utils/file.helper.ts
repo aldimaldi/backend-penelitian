@@ -77,6 +77,8 @@ export function toStoredPublicPath(folder: UploadFolder, filename: string): stri
  * - Prioritas 1: `item.fileKey` cocok dengan `file.fieldname`
  * - Prioritas 2: `dokumen_file_${index}`
  * - Prioritas 3: fallback single-file `file` (untuk elemen pertama `index === 0`)
+ *
+ * Setiap dokumen baru (tanpa `dokumen_id`) WAJIB menyertakan unggahan berkas fisik (`file`).
  */
 export function resolveDokumenList(
   body: Record<string, unknown>,
@@ -92,12 +94,13 @@ export function resolveDokumenList(
   if (hasRawDokumen) {
     const parsed = parseJsonField<unknown>(body.dokumen, 'dokumen');
     if (!Array.isArray(parsed)) {
-      throw BadRequestError("Field 'dokumen' harus berupa JSON array.");
+      throw BadRequestError('Format lampiran dokumen tidak valid.');
     }
     rawItems = parsed as IncomingDokumenItem[];
   } else if (
     body.nama_dok !== undefined ||
-    (options.isCreate && files.some((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0'))
+    (options.isCreate &&
+      files.some((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0'))
   ) {
     // Fallback single-file / single-dokumen tanpa membungkus JSON array di Postman
     rawItems = [
@@ -113,19 +116,22 @@ export function resolveDokumenList(
   } else {
     if (options.isCreate) {
       throw BadRequestError(
-        'Minimal wajib menyertakan 1 dokumen pendukung (field JSON array `dokumen` beserta `file` atau `tautan_dok`).'
+        'Minimal wajib melampirkan satu dokumen pendukung beserta berkasnya.'
       );
     }
     return undefined;
   }
 
   if (rawItems.length < 1) {
-    throw BadRequestError('Minimal wajib terdapat 1 dokumen pada setiap pengajuan.');
+    throw BadRequestError('Minimal wajib melampirkan satu dokumen pendukung.');
   }
 
   const usedFileIndexes = new Set<number>();
 
-  const findMatchingFile = (item: IncomingDokumenItem, idx: number): Express.Multer.File | undefined => {
+  const findMatchingFile = (
+    item: IncomingDokumenItem,
+    idx: number
+  ): Express.Multer.File | undefined => {
     const candidateKeys: string[] = [];
     if (item.fileKey && typeof item.fileKey === 'string') {
       candidateKeys.push(item.fileKey.trim());
@@ -150,26 +156,30 @@ export function resolveDokumenList(
   return rawItems.map((item, idx) => {
     const namaDok = (item.nama_dok ?? '').toString().trim();
     if (!namaDok) {
-      throw BadRequestError(`Dokumen ke-${idx + 1}: 'nama_dok' wajib diisi.`);
+      throw BadRequestError('Nama dokumen wajib diisi.');
     }
 
     const matchedFile = findMatchingFile(item, idx);
+    if (matchedFile && matchedFile.size === 0) {
+      throw BadRequestError('Berkas dokumen yang diunggah tidak boleh kosong.');
+    }
+
     const uploadedFilePath = matchedFile
       ? toStoredPublicPath(folder, matchedFile.filename)
       : null;
 
     const tautanDok = toOptionalString(item.tautan_dok) ?? null;
     const keteranganVal =
-      toOptionalString(item.keterangan !== undefined ? item.keterangan : item.keterangan_dok) ??
-      null;
+      toOptionalString(
+        item.keterangan !== undefined ? item.keterangan : item.keterangan_dok
+      ) ?? null;
     const jenisDokId =
       toOptionalInt(item.jenis_dokumen_id, `dokumen[${idx}].jenis_dokumen_id`) ?? null;
     const dokumenId = toOptionalString(item.dokumen_id) ?? undefined;
 
-    if (!dokumenId && !uploadedFilePath && !tautanDok) {
-      throw BadRequestError(
-        `Dokumen ke-${idx + 1} ('${namaDok}'): wajib melampirkan minimal salah satu antara berkas upload ('file' / 'dokumen_file_${idx}') atau 'tautan_dok'.`
-      );
+    // Dokumen baru WAJIB mengunggah berkas file fisik (tidak boleh hanya teks/link saja)
+    if (!dokumenId && !uploadedFilePath) {
+      throw BadRequestError('Berkas dokumen wajib diunggah.');
     }
 
     return {

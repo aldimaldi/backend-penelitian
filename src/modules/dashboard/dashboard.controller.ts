@@ -121,7 +121,7 @@ export async function getDashboardSummary(req: Request, res: Response): Promise<
       prisma.hki.count({ where: { ...hkiWhere, status: 2 } }),
     ]);
 
-    return sendSuccess(res, 'Berhasil mengambil data dashboard pengguna.', {
+    return sendSuccess(res, 'Data ringkasan berhasil dimuat.', {
       role: authUser.role,
       point_penelitian: dbUser?.profile?.point_penelitian ?? 0,
       profile: dbUser?.profile ?? null,
@@ -206,7 +206,7 @@ export async function getDashboardSummary(req: Request, res: Response): Promise<
     };
   }
 
-  return sendSuccess(res, 'Berhasil mengambil statistik dashboard review & supervisi.', {
+  return sendSuccess(res, 'Data ringkasan berhasil dimuat.', {
     role: authUser.role,
     profile: dbUser?.profile ?? null,
     statistik_antrean: queueSummary,

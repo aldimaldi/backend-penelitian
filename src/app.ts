@@ -38,9 +38,7 @@ app.get('/', (_req, res) => {
   res.json({
     success: true,
     status: true,
-    message:
-      'Backend REST API Sistem Pencatatan Penelitian, Publikasi Karya, dan HKI berjalan normal.',
-    version: '1.0.0',
+    message: 'Layanan aktif.',
   });
 });
 

@@ -32,7 +32,7 @@ const EXTRA_SISTER_ALIASES = [
 export function normalizeAndValidateJenisHki(rawJenis: string): string {
   const cleaned = rawJenis.trim();
   if (!cleaned) {
-    throw BadRequestError("Field 'jenis_hki' wajib diisi.");
+    throw BadRequestError('Jenis kekayaan intelektual wajib dipilih.');
   }
 
   const allAllowed = [...SISTER_JENIS_HKI_OPTIONS, ...EXTRA_SISTER_ALIASES];
@@ -41,11 +41,7 @@ export function normalizeAndValidateJenisHki(rawJenis: string): string {
     return matched;
   }
 
-  throw BadRequestError(
-    `Nilai 'jenis_hki' ('${cleaned}') tidak termasuk dalam 13 opsi standar SISTER: ${SISTER_JENIS_HKI_OPTIONS.join(
-      ', '
-    )}.`
-  );
+  throw BadRequestError('Jenis kekayaan intelektual yang dipilih tidak valid.');
 }
 
 export function mapJenisHkiToNamaKategori(
@@ -81,9 +77,7 @@ export async function resolveKategoriHkiId(
   });
 
   if (!autoKategori) {
-    throw NotFoundError(
-      `Master kategori_hki '${targetNamaKategori}' Tidak Ditemukan !.`
-    );
+    throw NotFoundError('Konfigurasi kategori belum tersedia. Silakan hubungi pengelola sistem.');
   }
 
   return autoKategori.id;

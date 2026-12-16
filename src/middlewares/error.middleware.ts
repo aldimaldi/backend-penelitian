@@ -5,11 +5,11 @@ import { Prisma } from '../config/prisma';
 import { AppError } from '../utils/errors';
 import { cleanupUploadedFiles, extractMulterFiles } from '../utils/file.helper';
 
-export function notFoundHandler(req: Request, res: Response): Response {
+export function notFoundHandler(_req: Request, res: Response): Response {
   return res.status(404).json({
     success: false,
     status: false,
-    message: `Endpoint tidak ditemukan: ${req.method} ${req.originalUrl}`,
+    message: 'Layanan yang diminta tidak ditemukan.',
   });
 }
 
@@ -45,17 +45,17 @@ export async function globalErrorHandler(
     return res.status(400).json({
       success: false,
       status: false,
-      message: formattedErrors[0]?.message || 'Validasi input gagal.',
+      message: formattedErrors[0]?.message || 'Periksa kembali kelengkapan data yang dikirimkan.',
       errors: formattedErrors,
     });
   }
 
   if (err instanceof multer.MulterError) {
-    let message = `Kesalahan unggah berkas: ${err.message}`;
+    let message = 'Gagal mengunggah berkas. Periksa kembali berkas Anda.';
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Ukuran berkas melebihi batas maksimal (20MB per file).';
+      message = 'Ukuran berkas melebihi batas maksimal yang diizinkan.';
     } else if (err.code === 'LIMIT_FILE_COUNT') {
-      message = 'Jumlah berkas melebihi batas maksimal (20 file).';
+      message = 'Jumlah berkas yang diunggah melebihi batas maksimal.';
     }
     return res.status(400).json({
       success: false,
@@ -66,34 +66,31 @@ export async function globalErrorHandler(
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
-      const target = Array.isArray(err.meta?.target)
-        ? (err.meta?.target as string[]).join(', ')
-        : 'data unik';
       return res.status(409).json({
         success: false,
         status: false,
-        message: `Data dengan nilai '${target}' sudah terdaftar di sistem.`,
+        message: 'Data sudah terdaftar di dalam sistem.',
       });
     }
     if (err.code === 'P2003') {
       return res.status(400).json({
         success: false,
         status: false,
-        message: 'Referensi relasi data (foreign key) tidak valid atau sedang digunakan.',
+        message: 'Data terkait tidak valid atau masih digunakan oleh data lain.',
       });
     }
     if (err.code === 'P2025') {
       return res.status(404).json({
         success: false,
         status: false,
-        message: 'Data yang diminta tidak ditemukan.',
+        message: 'Data tidak ditemukan.',
       });
     }
     if (err.code === 'P2023') {
       return res.status(400).json({
         success: false,
         status: false,
-        message: 'Format ID (UUID) yang dikirim tidak valid. Pastikan parameter atau variabel ID sudah terisi dengan benar.',
+        message: 'Parameter identifikasi data tidak valid.',
       });
     }
   }
@@ -102,7 +99,7 @@ export async function globalErrorHandler(
     return res.status(400).json({
       success: false,
       status: false,
-      message: 'Parameter atau format tipe data request tidak sesuai dengan skema.',
+      message: 'Permintaan tidak dapat diproses. Periksa kembali data yang dikirimkan.',
     });
   }
 
@@ -110,7 +107,7 @@ export async function globalErrorHandler(
     return res.status(400).json({
       success: false,
       status: false,
-      message: 'Format JSON pada request body tidak valid.',
+      message: 'Format data permintaan tidak valid.',
     });
   }
 
@@ -118,6 +115,6 @@ export async function globalErrorHandler(
   return res.status(500).json({
     success: false,
     status: false,
-    message: err instanceof Error ? err.message : 'Terjadi kesalahan internal pada server.',
+    message: 'Terjadi kendala pada server. Silakan coba beberapa saat lagi.',
   });
 }

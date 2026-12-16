@@ -199,7 +199,7 @@ export async function detailPenelitian(req: Request, res: Response): Promise<Res
   }
 
   if (!canViewPenelitian(item, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat detail penelitian ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   return sendSuccess(res, 'Berhasil mengambil detail penelitian.', {
@@ -219,17 +219,17 @@ export async function addPenelitian(req: Request, res: Response): Promise<Respon
 
   const judulKegiatan = toOptionalString(body.judul_kegiatan);
   if (!judulKegiatan) {
-    throw BadRequestError("Field 'judul_kegiatan' wajib diisi.");
+    throw BadRequestError('Judul kegiatan wajib diisi.');
   }
 
   const lokasiKegiatan = toOptionalString(body.lokasi_kegiatan);
   if (!lokasiKegiatan) {
-    throw BadRequestError("Field 'lokasi_kegiatan' wajib diisi.");
+    throw BadRequestError('Lokasi kegiatan wajib diisi.');
   }
 
   const lamaKegiatan = toOptionalString(body.lama_kegiatan);
   if (!lamaKegiatan) {
-    throw BadRequestError("Field 'lama_kegiatan' wajib diisi.");
+    throw BadRequestError('Lama kegiatan wajib diisi.');
   }
 
   const tahunUsulan = toRequiredInt(body.tahun_usulan, 'tahun_usulan');
@@ -245,7 +245,7 @@ export async function addPenelitian(req: Request, res: Response): Promise<Respon
   const skimId = toOptionalInt(body.skim_id, 'skim_id') ?? null;
   const point = toOptionalInt(body.point, 'point') ?? 500;
   if (point < 0) {
-    throw BadRequestError("Field 'point' tidak boleh bernilai negatif.");
+    throw BadRequestError('Nilai poin tidak valid.');
   }
 
   const danaDikti = toDecimalNumber(body.dana_dikti, 'dana_dikti', 0);
@@ -332,15 +332,11 @@ export async function editPenelitian(req: Request, res: Response): Promise<Respo
 
   const { is_owner } = computePenelitianOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Ketua Penelitian yang memiliki akses untuk mengubah data penelitian ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError(
-      'Data penelitian yang sudah disetujui (Approved) tidak dapat diubah kembali.'
-    );
+    throw ForbiddenError('Data penelitian yang telah disetujui tidak dapat diubah.');
   }
 
   const anggotaList = await parseAndValidateAnggotaPenelitian(body.anggota, user, false);
@@ -359,17 +355,12 @@ export async function editPenelitian(req: Request, res: Response): Promise<Respo
       if (doc.dokumen_id) {
         const prev = existingDocMap.get(doc.dokumen_id);
         if (!prev) {
-          throw BadRequestError(
-            `Dokumen dengan dokumen_id '${doc.dokumen_id}' tidak ditemukan pada penelitian ini.`
-          );
+          throw BadRequestError('Dokumen yang dipilih tidak ditemukan.');
         }
         retainedIds.add(doc.dokumen_id);
         const effectiveFile = doc.uploadedFilePath ?? prev.file;
-        const effectiveLink = doc.tautan_dok !== null ? doc.tautan_dok : prev.tautan_dok;
-        if (!effectiveFile && !effectiveLink) {
-          throw BadRequestError(
-            `Dokumen '${doc.nama_dok}' wajib memiliki minimal salah satu antara file atau tautan_dok.`
-          );
+        if (!effectiveFile) {
+          throw BadRequestError('Berkas dokumen wajib diunggah.');
         }
         if (doc.uploadedFilePath && prev.file && prev.file !== doc.uploadedFilePath) {
           oldFilesToDelete.push(prev.file);
@@ -536,15 +527,11 @@ export async function deletePenelitian(req: Request, res: Response): Promise<Res
 
   const { is_owner } = computePenelitianOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Ketua Penelitian yang memiliki akses untuk menghapus penelitian ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError(
-      'Data penelitian yang sudah disetujui (Approved) tidak dapat dihapus oleh pengusul.'
-    );
+    throw ForbiddenError('Data penelitian yang telah disetujui tidak dapat dihapus.');
   }
 
   await prisma.$transaction(async (tx) => {
@@ -582,7 +569,7 @@ export async function addDokumenPenelitian(req: Request, res: Response): Promise
 
   const penelitianId = toOptionalString(body.penelitian_id);
   if (!penelitianId) {
-    throw BadRequestError("Field 'penelitian_id' wajib diisi.");
+    throw BadRequestError('Data penelitian wajib dipilih.');
   }
 
   const penelitian = await prisma.penelitian.findFirst({
@@ -596,31 +583,26 @@ export async function addDokumenPenelitian(req: Request, res: Response): Promise
 
   const { is_owner } = computePenelitianOwnership(penelitian, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Ketua Penelitian yang dapat menambah dokumen penelitian.'
-    );
+    throw ForbiddenError();
   }
 
   if (penelitian.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Penelitian yang sudah disetujui tidak dapat ditambah dokumen.');
+    throw ForbiddenError('Data penelitian yang telah disetujui tidak dapat diubah.');
   }
 
   const namaDok = toOptionalString(body.nama_dok);
   if (!namaDok) {
-    throw BadRequestError("Field 'nama_dok' wajib diisi.");
+    throw BadRequestError('Nama dokumen wajib diisi.');
   }
 
-  const uploadedFile = files[0];
-  const filePath = uploadedFile
-    ? toStoredPublicPath('dokumen-penelitian', uploadedFile.filename)
-    : null;
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (!uploadedFile || uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
+  }
+
+  const filePath = toStoredPublicPath('dokumen-penelitian', uploadedFile.filename);
   const tautanDok = toOptionalString(body.tautan_dok) ?? null;
-
-  if (!filePath && !tautanDok) {
-    throw BadRequestError(
-      "Wajib melampirkan minimal salah satu antara berkas 'file' atau 'tautan_dok'."
-    );
-  }
 
   const created = await prisma.$transaction(async (tx) => {
     if (penelitian.status === 2) {
@@ -665,7 +647,7 @@ export async function detailDokumenPenelitian(req: Request, res: Response): Prom
   }
 
   if (!canViewPenelitian(doc.penelitian, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat dokumen ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   const { penelitian: _p, ...docData } = doc;
@@ -693,26 +675,26 @@ export async function editDokumenPenelitian(req: Request, res: Response): Promis
 
   const { is_owner } = computePenelitianOwnership(doc.penelitian, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Ketua Penelitian yang dapat mengubah dokumen penelitian.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.penelitian.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada penelitian yang sudah disetujui tidak dapat diubah.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat diubah.');
   }
 
-  const uploadedFile = files[0];
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (uploadedFile && uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen yang diunggah tidak boleh kosong.');
+  }
   const nextFile = uploadedFile
     ? toStoredPublicPath('dokumen-penelitian', uploadedFile.filename)
     : doc.file;
   const nextTautan =
     body.tautan_dok !== undefined ? toOptionalString(body.tautan_dok) ?? null : doc.tautan_dok;
 
-  if (!nextFile && !nextTautan) {
-    throw BadRequestError(
-      "Dokumen wajib memiliki minimal salah satu antara 'file' atau 'tautan_dok'."
-    );
+  if (!nextFile) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
   }
 
   const oldFileToDelete = uploadedFile && doc.file ? doc.file : null;
@@ -770,13 +752,11 @@ export async function deleteDokumenPenelitian(req: Request, res: Response): Prom
 
   const { is_owner } = computePenelitianOwnership(doc.penelitian, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Ketua Penelitian yang dapat menghapus dokumen penelitian.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.penelitian.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada penelitian yang sudah disetujui tidak dapat dihapus.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat dihapus.');
   }
 
   const docCount = await prisma.dokumenPenelitian.count({

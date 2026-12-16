@@ -8,6 +8,7 @@ import {
   toOptionalUuid,
 } from '../../utils/parse.helper';
 import { sendSuccess } from '../../utils/response';
+import { revokeAllUserSessions } from '../../utils/session.store';
 import { createUserSchema, updateUserSchema } from './users.validation';
 
 function sanitizeUser<T extends { password?: string }>(user: T): Omit<T, 'password'> {
@@ -29,7 +30,7 @@ async function assertProdiExists(prodiId: string | null | undefined): Promise<st
 
   const found = await prisma.prodi.findUnique({ where: { prodi_id: cleanId } });
   if (!found) {
-    throw BadRequestError(`Program studi dengan prodi_id '${cleanId}' tidak ditemukan.`);
+    throw BadRequestError('Program studi tidak ditemukan.');
   }
   return found.prodi_id;
 }
@@ -93,7 +94,7 @@ export async function listDosenOptions(req: Request, res: Response): Promise<Res
     },
   });
 
-  return sendSuccess(res, 'Berhasil mengambil daftar opsi Dosen internal.', dosenList);
+  return sendSuccess(res, 'Data dosen berhasil dimuat.', dosenList);
 }
 
 /**
@@ -153,7 +154,7 @@ export async function listMahasiswaOptions(req: Request, res: Response): Promise
     },
   });
 
-  return sendSuccess(res, 'Berhasil mengambil daftar opsi Mahasiswa internal.', mhsList);
+  return sendSuccess(res, 'Data mahasiswa berhasil dimuat.', mhsList);
 }
 
 /**
@@ -199,7 +200,7 @@ export async function listReviewers(req: Request, res: Response): Promise<Respon
     orderBy: { created_at: 'desc' },
   });
 
-  return sendSuccess(res, 'Berhasil mengambil daftar akun Reviewer.', reviewers);
+  return sendSuccess(res, 'Data penilai berhasil dimuat.', reviewers);
 }
 
 /**
@@ -213,7 +214,7 @@ export async function adminListUsers(req: Request, res: Response): Promise<Respo
   const fakultasId = toOptionalUuid(req.query.fakultas_id, 'fakultas_id');
 
   if (roleFilter && !Object.values(Role).includes(roleFilter)) {
-    throw BadRequestError(`Filter role '${roleFilter}' tidak valid.`);
+    throw BadRequestError('Parameter penyaringan tidak valid.');
   }
 
   const where: Prisma.UserWhereInput = {
@@ -248,7 +249,7 @@ export async function adminListUsers(req: Request, res: Response): Promise<Respo
 
   return sendSuccess(
     res,
-    'Berhasil mengambil daftar pengguna.',
+    'Daftar pengguna berhasil dimuat.',
     users.map(sanitizeUser),
     200,
     {
@@ -274,7 +275,7 @@ export async function adminGetUserDetail(req: Request, res: Response): Promise<R
     throw NotFoundError('Pengguna tidak ditemukan.');
   }
 
-  return sendSuccess(res, 'Berhasil mengambil detail pengguna.', sanitizeUser(user));
+  return sendSuccess(res, 'Detail pengguna berhasil dimuat.', sanitizeUser(user));
 }
 
 /**
@@ -288,7 +289,7 @@ export async function adminCreateUser(req: Request, res: Response): Promise<Resp
     where: { email: { equals: input.email, mode: 'insensitive' } },
   });
   if (existingEmail) {
-    throw ConflictError(`Email '${input.email}' sudah terdaftar.`);
+    throw ConflictError('Alamat email sudah terdaftar.');
   }
 
   const nidnClean = toOptionalString(input.nidn) ?? null;
@@ -297,14 +298,14 @@ export async function adminCreateUser(req: Request, res: Response): Promise<Resp
   if (nidnClean) {
     const existingNidn = await prisma.user.findFirst({ where: { nidn: nidnClean } });
     if (existingNidn) {
-      throw ConflictError(`NIDN '${nidnClean}' sudah terdaftar.`);
+      throw ConflictError('NIDN sudah terdaftar.');
     }
   }
 
   if (npmClean) {
     const existingNpm = await prisma.user.findFirst({ where: { npm: npmClean } });
     if (existingNpm) {
-      throw ConflictError(`NPM '${npmClean}' sudah terdaftar.`);
+      throw ConflictError('NPM sudah terdaftar.');
     }
   }
 
@@ -340,7 +341,7 @@ export async function adminCreateUser(req: Request, res: Response): Promise<Resp
 
   return sendSuccess(
     res,
-    `Berhasil membuat akun pengguna baru (${created.role}).`,
+    'Akun pengguna berhasil dibuat.',
     sanitizeUser(created),
     201
   );
@@ -414,7 +415,11 @@ export async function adminUpdateUser(req: Request, res: Response): Promise<Resp
     });
   });
 
-  return sendSuccess(res, 'Berhasil memperbarui data pengguna.', sanitizeUser(updated));
+  if (input.is_active === false) {
+    revokeAllUserSessions(userId);
+  }
+
+  return sendSuccess(res, 'Data pengguna berhasil diperbarui.', sanitizeUser(updated));
 }
 
 /**
@@ -424,7 +429,7 @@ export async function adminDeleteUser(req: Request, res: Response): Promise<Resp
   const { userId } = req.params;
 
   if (req.user?.user_id === userId) {
-    throw BadRequestError('Anda tidak dapat menghapus akun Anda sendiri.');
+    throw BadRequestError('Tidak dapat menonaktifkan akun yang sedang digunakan.');
   }
 
   const targetUser = await prisma.user.findFirst({
@@ -443,5 +448,7 @@ export async function adminDeleteUser(req: Request, res: Response): Promise<Resp
     },
   });
 
-  return sendSuccess(res, 'Akun pengguna berhasil dinonaktifkan/dihapus.', { user_id: userId });
+  revokeAllUserSessions(userId);
+
+  return sendSuccess(res, 'Akun pengguna berhasil dinonaktifkan.', { user_id: userId });
 }

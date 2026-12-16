@@ -45,7 +45,7 @@ export async function resolveKategoriCapaianId(
   if (!cleanId) return null;
 
   if (!UUID_REGEX.test(cleanId)) {
-    throw BadRequestError("Format 'kategori_capaian_id' harus berupa UUID valid dari master kategori capaian.");
+    throw BadRequestError('Kategori capaian yang dipilih tidak valid.');
   }
 
   const capaian = await prisma.kategoriCapaian.findUnique({
@@ -53,15 +53,13 @@ export async function resolveKategoriCapaianId(
   });
 
   if (!capaian || !capaian.is_active) {
-    throw BadRequestError('Master kategori capaian tidak ditemukan atau sedang tidak aktif.');
+    throw BadRequestError('Kategori capaian tidak ditemukan atau sedang tidak aktif.');
   }
 
   const expectedModul =
     targetModul === 'PUBLIKASI' ? ModulCapaian.PUBLIKASI : ModulCapaian.HKI;
   if (capaian.modul !== ModulCapaian.SEMUA && capaian.modul !== expectedModul) {
-    throw BadRequestError(
-      `Kategori capaian '${capaian.nama_capaian}' hanya diperuntukkan bagi modul '${capaian.modul}', bukan '${targetModul}'.`
-    );
+    throw BadRequestError('Kategori capaian yang dipilih tidak sesuai dengan jenis pengajuan.');
   }
 
   return capaian.capaian_id;
@@ -87,12 +85,12 @@ export async function parseAndValidatePenulis(
         },
       ];
     }
-    throw BadRequestError("Field 'penulis' wajib diisi minimal 1 penulis.");
+    throw BadRequestError('Daftar penulis wajib dilengkapi.');
   }
 
   const parsed = parseJsonField<unknown>(rawPenulis, 'penulis');
   if (!Array.isArray(parsed) || parsed.length === 0) {
-    throw BadRequestError("Field 'penulis' harus berupa array tidak kosong.");
+    throw BadRequestError('Daftar penulis tidak boleh kosong.');
   }
 
   const items = parsed as IncomingPenulisItem[];
@@ -106,21 +104,19 @@ export async function parseAndValidatePenulis(
     const extId = toOptionalString(item.ext_id) ?? null;
 
     if ((!userId && !extId) || (userId && extId)) {
-      throw BadRequestError(
-        `Penulis ke-${i + 1}: wajib mengisi salah satu antara 'user_id' (internal) atau 'ext_id' (eksternal).`
-      );
+      throw BadRequestError('Data identitas penulis tidak valid.');
     }
 
     if (userId) {
       if (seenInternalIds.has(userId)) {
-        throw BadRequestError(`Penulis internal '${userId}' tercantum lebih dari satu kali.`);
+        throw BadRequestError('Terdapat penulis yang tercantum lebih dari satu kali.');
       }
       seenInternalIds.add(userId);
     }
 
     if (extId) {
       if (seenExtIds.has(extId)) {
-        throw BadRequestError(`Penulis eksternal '${extId}' tercantum lebih dari satu kali.`);
+        throw BadRequestError('Terdapat kolaborator eksternal yang tercantum lebih dari satu kali.');
       }
       seenExtIds.add(extId);
     }
@@ -128,9 +124,7 @@ export async function parseAndValidatePenulis(
     const rawPeran = toOptionalString(item.peran) || defaultPeran;
     const canonicalPeran = ALLOWED_PERAN_MAP[rawPeran.toLowerCase()];
     if (!canonicalPeran) {
-      throw BadRequestError(
-        `Penulis ke-${i + 1}: 'peran' harus salah satu dari Penulis, Editor, Penerjemah, atau Penemu/Inventor.`
-      );
+      throw BadRequestError('Peran penulis yang dipilih tidak valid.');
     }
 
     const urutan = toOptionalInt(item.urutan, `penulis[${i}].urutan`) ?? i + 1;
@@ -147,9 +141,7 @@ export async function parseAndValidatePenulis(
 
   const correspondCount = normalized.filter((p) => p.correspond).length;
   if (correspondCount > 1) {
-    throw BadRequestError(
-      'Maksimal hanya boleh terdapat 1 Corresponding Author (correspond = true).'
-    );
+    throw BadRequestError('Penulis korespondensi maksimal hanya satu orang.');
   }
 
   if (seenInternalIds.size > 0) {
@@ -167,14 +159,10 @@ export async function parseAndValidatePenulis(
       if (!writer.user_id) continue;
       const writerRole = userMap.get(writer.user_id);
       if (!writerRole) {
-        throw BadRequestError(
-          `Penulis internal dengan user_id '${writer.user_id}' tidak ditemukan atau tidak aktif.`
-        );
+        throw BadRequestError('Data penulis tidak ditemukan atau tidak aktif.');
       }
       if (writerRole !== Role.Dosen && writerRole !== Role.Mahasiswa) {
-        throw BadRequestError(
-          `Akun dengan role '${writerRole}' tidak dapat dijadikan penulis internal (hanya Dosen atau Mahasiswa).`
-        );
+        throw BadRequestError('Pengguna yang dipilih tidak dapat ditambahkan sebagai penulis.');
       }
     }
   }
@@ -184,7 +172,7 @@ export async function parseAndValidatePenulis(
       where: { ext_id: { in: Array.from(seenExtIds) } },
     });
     if (extCount !== seenExtIds.size) {
-      throw BadRequestError('Salah satu ext_id kolaborator eksternal tidak ditemukan.');
+      throw BadRequestError('Data kolaborator eksternal tidak ditemukan.');
     }
   }
 

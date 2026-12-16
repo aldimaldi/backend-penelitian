@@ -5,6 +5,7 @@ import { prisma, Role } from '../../config/prisma';
 import { env } from '../../config/env';
 import { NotFoundError, UnauthorizedError } from '../../utils/errors';
 import { sendSuccess } from '../../utils/response';
+import { createSession, revokeSession } from '../../utils/session.store';
 import { loginSchema } from './auth.validation';
 
 export async function loginController(req: Request, res: Response): Promise<Response> {
@@ -27,13 +28,15 @@ export async function loginController(req: Request, res: Response): Promise<Resp
   });
 
   if (!user || !user.is_active) {
-    throw UnauthorizedError('Email atau password salah, atau akun tidak aktif.');
+    throw UnauthorizedError('Email atau kata sandi tidak valid.');
   }
 
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
-    throw UnauthorizedError('Email atau password salah.');
+    throw UnauthorizedError('Email atau kata sandi tidak valid.');
   }
+
+  const sessionId = createSession(user.user_id, user.role);
 
   const signOptions: SignOptions = {
     expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn'],
@@ -44,6 +47,7 @@ export async function loginController(req: Request, res: Response): Promise<Resp
       user_id: user.user_id,
       email: user.email,
       role: user.role,
+      session_id: sessionId,
     },
     env.JWT_SECRET,
     signOptions
@@ -51,9 +55,16 @@ export async function loginController(req: Request, res: Response): Promise<Resp
 
   const { password: _pwd, ...safeUser } = user;
 
-  return sendSuccess(res, 'Login berhasil.', {
+  return sendSuccess(res, 'Berhasil masuk.', {
     token,
     user: safeUser,
+  });
+}
+
+export async function logoutController(req: Request, res: Response): Promise<Response> {
+  revokeSession(req.user?.session_id);
+  return sendSuccess(res, 'Berhasil keluar.', {
+    logged_out: true,
   });
 }
 
@@ -75,12 +86,12 @@ export async function meController(req: Request, res: Response): Promise<Respons
   });
 
   if (!user) {
-    throw NotFoundError('Profil pengguna tidak ditemukan.');
+    throw NotFoundError('Data profil tidak ditemukan.');
   }
 
   const { password: _pwd, ...safeUser } = user;
 
-  return sendSuccess(res, 'Berhasil mengambil profil pengguna aktif.', {
+  return sendSuccess(res, 'Data profil berhasil dimuat.', {
     ...safeUser,
     can_review:
       user.role === Role.LPPM ||

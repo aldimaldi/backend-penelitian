@@ -17,9 +17,9 @@ export const fakultasSchema = z.object({
 
 export const prodiSchema = z.object({
   fakultas_id: z
-    .string({ required_error: 'fakultas_id wajib diisi.' })
+    .string({ required_error: 'Fakultas wajib dipilih.' })
     .trim()
-    .uuid("Format 'fakultas_id' harus berupa UUID valid."),
+    .uuid('Fakultas yang dipilih tidak valid.'),
   kode_prodi: z
     .string({ required_error: 'Kode program studi wajib diisi.' })
     .trim()
@@ -57,7 +57,7 @@ export const kategoriCapaianSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .refine((v) => ['PUBLIKASI', 'HKI', 'SEMUA'].includes(v), {
-      message: "modul harus salah satu dari: 'PUBLIKASI', 'HKI', atau 'SEMUA'.",
+      message: 'Kategori modul capaian tidak valid.',
     })
     .transform((v) => v as ModulCapaian)
     .optional()
@@ -88,7 +88,7 @@ export const kategoriPublikasiSchema = z.object({
     .trim()
     .transform((val) => val.toUpperCase())
     .refine((val) => ['JURNAL', 'BUKU', 'PROSIDING'].includes(val), {
-      message: "nama_kategori harus salah satu dari: 'JURNAL', 'BUKU', atau 'PROSIDING'.",
+      message: 'Jenis kategori publikasi tidak valid.',
     }),
   tingkatan: z.string({ required_error: 'Tingkatan wajib diisi.' }).trim().min(1).max(100),
   point: z.coerce.number().int().min(0, 'Point minimal 0.'),
@@ -101,7 +101,7 @@ export const kategoriHkiSchema = z.object({
     .trim()
     .transform((val) => val.toUpperCase())
     .refine((val) => ['LOKAL', 'NASIONAL', 'INTERNASIONAL'].includes(val), {
-      message: "nama_kategori harus salah satu dari: 'LOKAL', 'NASIONAL', atau 'INTERNASIONAL'.",
+      message: 'Tingkatan kategori HKI tidak valid.',
     }),
   point: z.coerce.number().int().min(0, 'Point minimal 0.'),
 });

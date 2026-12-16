@@ -7,33 +7,29 @@ export function isValidUuid(val: unknown): val is string {
   return typeof val === 'string' && UUID_PATTERN.test(val.trim());
 }
 
-export function assertValidUuid(val: unknown, fieldName: string): string {
+export function assertValidUuid(val: unknown, _fieldName?: string): string {
   const s = typeof val === 'string' ? val.trim() : '';
   if (!UUID_PATTERN.test(s)) {
-    throw BadRequestError(
-      `Parameter '${fieldName}' harus berupa UUID yang valid (pastikan variabel ID sudah terisi).`
-    );
+    throw BadRequestError('Parameter identifikasi data tidak valid.');
   }
   return s;
 }
 
-export function toOptionalUuid(val: unknown, fieldName: string): string | null | undefined {
+export function toOptionalUuid(val: unknown, _fieldName?: string): string | null | undefined {
   if (val === undefined) return undefined;
   if (val === null) return null;
   const s = String(val).trim();
   if (s === '') return null;
   if (!UUID_PATTERN.test(s)) {
-    throw BadRequestError(
-      `Field '${fieldName}' harus berupa UUID yang valid (diterima: '${s}').`
-    );
+    throw BadRequestError('Parameter identifikasi data tidak valid.');
   }
   return s;
 }
 
-export function parseJsonField<T>(raw: unknown, fieldName: string, fallback?: T): T {
+export function parseJsonField<T>(raw: unknown, _fieldName: string, fallback?: T): T {
   if (raw === undefined || raw === null || raw === '') {
     if (fallback !== undefined) return fallback;
-    throw BadRequestError(`Field '${fieldName}' wajib diisi.`);
+    throw BadRequestError('Mohon lengkapi seluruh data yang wajib diisi.');
   }
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
@@ -41,7 +37,7 @@ export function parseJsonField<T>(raw: unknown, fieldName: string, fallback?: T)
     try {
       return JSON.parse(trimmed) as T;
     } catch {
-      throw BadRequestError(`Format JSON pada field '${fieldName}' tidak valid.`);
+      throw BadRequestError('Format data yang dikirimkan tidak valid.');
     }
   }
   return raw as T;
@@ -54,42 +50,42 @@ export function toOptionalString(val: unknown): string | null | undefined {
   return s === '' ? null : s;
 }
 
-export function toOptionalInt(val: unknown, fieldName: string): number | null | undefined {
+export function toOptionalInt(val: unknown, _fieldName?: string): number | null | undefined {
   if (val === undefined) return undefined;
   if (val === null || val === '') return null;
   const n = Number(val);
   if (!Number.isInteger(n)) {
-    throw BadRequestError(`Field '${fieldName}' harus berupa bilangan bulat.`);
+    throw BadRequestError('Format angka yang dimasukkan tidak valid.');
   }
   return n;
 }
 
-export function toRequiredInt(val: unknown, fieldName: string): number {
+export function toRequiredInt(val: unknown, _fieldName?: string): number {
   if (val === undefined || val === null || val === '') {
-    throw BadRequestError(`Field '${fieldName}' wajib diisi.`);
+    throw BadRequestError('Mohon lengkapi seluruh data yang wajib diisi.');
   }
   const n = Number(val);
   if (!Number.isInteger(n)) {
-    throw BadRequestError(`Field '${fieldName}' harus berupa bilangan bulat.`);
+    throw BadRequestError('Format angka yang dimasukkan tidak valid.');
   }
   return n;
 }
 
-export function toDecimalNumber(val: unknown, fieldName: string, defaultVal = 0): number {
+export function toDecimalNumber(val: unknown, _fieldName?: string, defaultVal = 0): number {
   if (val === undefined || val === null || val === '') return defaultVal;
   const n = Number(val);
   if (Number.isNaN(n) || n < 0) {
-    throw BadRequestError(`Field '${fieldName}' harus berupa angka nominal >= 0.`);
+    throw BadRequestError('Nominal angka tidak valid.');
   }
   return n;
 }
 
-export function toOptionalDate(val: unknown, fieldName: string): Date | null | undefined {
+export function toOptionalDate(val: unknown, _fieldName?: string): Date | null | undefined {
   if (val === undefined) return undefined;
   if (val === null || val === '') return null;
   const d = new Date(String(val));
   if (Number.isNaN(d.getTime())) {
-    throw BadRequestError(`Format tanggal pada '${fieldName}' tidak valid (gunakan YYYY-MM-DD).`);
+    throw BadRequestError('Format tanggal tidak valid.');
   }
   return d;
 }

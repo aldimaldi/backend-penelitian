@@ -13,7 +13,7 @@ export const createUserSchema = z.object({
     .max(100),
   role: z.nativeEnum(Role, {
     errorMap: () => ({
-      message: 'Role harus salah satu dari: Admin, LPPM, Reviewer, Dosen, Mahasiswa.',
+      message: 'Peran pengguna yang dipilih tidak valid.',
     }),
   }),
   nidn: z.string().trim().max(30).nullable().optional(),
@@ -22,7 +22,7 @@ export const createUserSchema = z.object({
   prodi_id: z
     .string()
     .trim()
-    .uuid("Format 'prodi_id' harus berupa UUID valid.")
+    .uuid('Program studi yang dipilih tidak valid.')
     .nullable()
     .optional(),
   nama_lengkap: z

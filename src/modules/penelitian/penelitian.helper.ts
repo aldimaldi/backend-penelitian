@@ -33,12 +33,12 @@ export async function parseAndValidateAnggotaPenelitian(
         },
       ];
     }
-    throw BadRequestError("Field 'anggota' wajib diisi minimal 1 Ketua Penelitian.");
+    throw BadRequestError('Susunan anggota tim penelitian wajib dilengkapi.');
   }
 
   const parsed = parseJsonField<unknown>(rawAnggota, 'anggota');
   if (!Array.isArray(parsed) || parsed.length === 0) {
-    throw BadRequestError("Field 'anggota' harus berupa array tidak kosong.");
+    throw BadRequestError('Susunan anggota tim penelitian tidak boleh kosong.');
   }
 
   const items = parsed as IncomingAnggotaPenelitian[];
@@ -52,28 +52,24 @@ export async function parseAndValidateAnggotaPenelitian(
     const extId = toOptionalString(item.ext_id) ?? null;
 
     if ((!userId && !extId) || (userId && extId)) {
-      throw BadRequestError(
-        `Anggota ke-${i + 1}: wajib mengisi salah satu antara 'user_id' (internal) atau 'ext_id' (eksternal).`
-      );
+      throw BadRequestError('Data identitas anggota tim tidak valid.');
     }
 
     const peranLower = (item.peran || 'anggota').toString().trim().toLowerCase();
     if (peranLower !== 'ketua' && peranLower !== 'anggota') {
-      throw BadRequestError(
-        `Anggota ke-${i + 1}: 'peran' hanya boleh bernilai 'ketua' atau 'anggota'.`
-      );
+      throw BadRequestError('Peran anggota tim tidak valid.');
     }
 
     if (userId) {
       if (seenInternalIds.has(userId)) {
-        throw BadRequestError(`Anggota internal '${userId}' tercantum lebih dari satu kali.`);
+        throw BadRequestError('Terdapat anggota tim yang tercantum lebih dari satu kali.');
       }
       seenInternalIds.add(userId);
     }
 
     if (extId) {
       if (seenExtIds.has(extId)) {
-        throw BadRequestError(`Kolaborator eksternal '${extId}' tercantum lebih dari satu kali.`);
+        throw BadRequestError('Terdapat kolaborator eksternal yang tercantum lebih dari satu kali.');
       }
       seenExtIds.add(extId);
     }
@@ -102,19 +98,13 @@ export async function parseAndValidateAnggotaPenelitian(
       if (!member.user_id) continue;
       const memberRole = userMap.get(member.user_id);
       if (!memberRole) {
-        throw BadRequestError(
-          `Anggota internal dengan user_id '${member.user_id}' tidak ditemukan atau tidak aktif.`
-        );
+        throw BadRequestError('Data anggota tim tidak ditemukan atau tidak aktif.');
       }
       if (memberRole !== Role.Dosen && memberRole !== Role.Mahasiswa) {
-        throw BadRequestError(
-          `Akun dengan role '${memberRole}' tidak dapat dijadikan anggota penelitian internal (hanya Dosen atau Mahasiswa).`
-        );
+        throw BadRequestError('Pengguna yang dipilih tidak dapat ditambahkan sebagai anggota tim.');
       }
       if (memberRole === Role.Mahasiswa && member.peran === 'ketua') {
-        throw BadRequestError(
-          'Mahasiswa hanya dapat ditambahkan sebagai anggota penelitian, bukan ketua.'
-        );
+        throw BadRequestError('Pengguna yang dipilih tidak memenuhi syarat sebagai ketua kegiatan.');
       }
     }
   }
@@ -125,16 +115,16 @@ export async function parseAndValidateAnggotaPenelitian(
       where: { ext_id: { in: Array.from(seenExtIds) } },
     });
     if (extCount !== seenExtIds.size) {
-      throw BadRequestError('Salah satu ext_id kolaborator eksternal tidak ditemukan.');
+      throw BadRequestError('Data kolaborator eksternal tidak ditemukan.');
     }
   }
 
   const ketuaCount = normalized.filter((a) => a.peran === 'ketua').length;
   if (ketuaCount === 0) {
-    throw BadRequestError("Minimal harus terdapat 1 anggota dengan peran 'ketua'.");
+    throw BadRequestError('Susunan tim wajib memiliki satu ketua kegiatan.');
   }
   if (ketuaCount > 1) {
-    throw BadRequestError("Maksimal hanya boleh terdapat 1 Ketua Penelitian ('ketua').");
+    throw BadRequestError('Ketua kegiatan hanya diperbolehkan satu orang.');
   }
 
   return normalized;

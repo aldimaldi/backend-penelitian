@@ -112,7 +112,7 @@ export async function createProdi(req: Request, res: Response): Promise<Response
   const input = prodiSchema.parse(req.body);
   const fak = await prisma.fakultas.findUnique({ where: { fakultas_id: input.fakultas_id } });
   if (!fak) {
-    throw NotFoundError('Fakultas referensi (fakultas_id) tidak ditemukan.');
+    throw NotFoundError('Fakultas tidak ditemukan.');
   }
 
   const created = await prisma.prodi.create({
@@ -135,7 +135,7 @@ export async function updateProdi(req: Request, res: Response): Promise<Response
 
   if (input.fakultas_id) {
     const fak = await prisma.fakultas.findUnique({ where: { fakultas_id: input.fakultas_id } });
-    if (!fak) throw NotFoundError('Fakultas referensi (fakultas_id) tidak ditemukan.');
+    if (!fak) throw NotFoundError('Fakultas tidak ditemukan.');
   }
 
   const updated = await prisma.prodi.update({
@@ -186,7 +186,7 @@ export async function getKategoriCapaian(req: Request, res: Response): Promise<R
     } else if (modulParam === 'SEMUA') {
       modulFilter = {};
     } else {
-      throw BadRequestError("Filter 'modul' hanya boleh bernilai 'PUBLIKASI', 'HKI', atau 'SEMUA'.");
+      throw BadRequestError('Parameter penyaringan tidak valid.');
     }
   }
 

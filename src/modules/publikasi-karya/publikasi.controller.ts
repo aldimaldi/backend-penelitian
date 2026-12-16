@@ -156,7 +156,7 @@ export async function detailPublikasi(req: Request, res: Response): Promise<Resp
   }
 
   if (!canViewKarya(item, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat detail publikasi ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   return sendSuccess(res, 'Berhasil mengambil detail publikasi karya.', {
@@ -175,7 +175,7 @@ export async function addPublikasi(req: Request, res: Response): Promise<Respons
 
   const kategoriId = toOptionalString(body.kategori_id);
   if (!kategoriId) {
-    throw BadRequestError("Field 'kategori_id' wajib diisi.");
+    throw BadRequestError('Kategori publikasi wajib dipilih.');
   }
 
   const kategori = await prisma.kategoriPublikasi.findUnique({ where: { id: kategoriId } });
@@ -186,14 +186,12 @@ export async function addPublikasi(req: Request, res: Response): Promise<Respons
   const syncedJenis = kategori.nama_kategori.toUpperCase();
   const inputJenis = toOptionalString(body.jenis);
   if (inputJenis && inputJenis.toUpperCase() !== syncedJenis) {
-    throw BadRequestError(
-      `Field 'jenis' ('${inputJenis}') tidak sesuai dengan kategori_publikasi yang dipilih ('${syncedJenis}').`
-    );
+    throw BadRequestError('Jenis publikasi tidak sesuai dengan kategori yang dipilih.');
   }
 
   const judulArtikel = toOptionalString(body.judul_artikel);
   if (!judulArtikel) {
-    throw BadRequestError("Field 'judul_artikel' wajib diisi.");
+    throw BadRequestError('Judul karya publikasi wajib diisi.');
   }
 
   const penerbit = toOptionalString(body.penerbit) ?? null;
@@ -201,14 +199,14 @@ export async function addPublikasi(req: Request, res: Response): Promise<Respons
 
   if (syncedJenis === 'BUKU') {
     if (!penerbit) {
-      throw BadRequestError("Untuk publikasi berjenis 'BUKU', field 'penerbit' wajib diisi.");
+      throw BadRequestError('Nama penerbit wajib diisi untuk publikasi buku.');
     }
     if (!namaJurnal) {
       namaJurnal = penerbit || '-';
     }
   } else {
     if (!namaJurnal) {
-      throw BadRequestError(`Untuk publikasi berjenis '${syncedJenis}', field 'nama_jurnal' wajib diisi.`);
+      throw BadRequestError('Nama jurnal atau forum publikasi wajib diisi.');
     }
   }
 
@@ -222,7 +220,7 @@ export async function addPublikasi(req: Request, res: Response): Promise<Respons
       select: { publikasi_id: true },
     });
     if (duplicateDoi) {
-      throw BadRequestError(`DOI '${doi}' sudah terdaftar pada publikasi karya aktif lainnya.`);
+      throw BadRequestError('Nomor DOI sudah terdaftar pada publikasi lain.');
     }
   }
 
@@ -233,7 +231,7 @@ export async function addPublikasi(req: Request, res: Response): Promise<Respons
       select: { penelitian_id: true },
     });
     if (!pen) {
-      throw BadRequestError('Referensi penelitian_id (aktivitas litabmas) tidak ditemukan.');
+      throw BadRequestError('Data penelitian terkait tidak ditemukan.');
     }
   }
 
@@ -326,15 +324,11 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
 
   const { is_owner } = computeKaryaOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang memiliki akses untuk mengubah publikasi karya ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError(
-      'Publikasi karya yang sudah disetujui (Approved) tidak dapat diubah kembali.'
-    );
+    throw ForbiddenError('Data publikasi yang telah disetujui tidak dapat diubah.');
   }
 
   const nextKategoriId = toOptionalString(body.kategori_id) ?? existing.kategori_id;
@@ -346,9 +340,7 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
   const syncedJenis = kategori.nama_kategori.toUpperCase();
   const inputJenis = toOptionalString(body.jenis);
   if (inputJenis && inputJenis.toUpperCase() !== syncedJenis) {
-    throw BadRequestError(
-      `Field 'jenis' ('${inputJenis}') tidak sesuai dengan kategori_publikasi ('${syncedJenis}').`
-    );
+    throw BadRequestError('Jenis publikasi tidak sesuai dengan kategori yang dipilih.');
   }
 
   const nextPenerbit =
@@ -360,15 +352,13 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
 
   if (syncedJenis === 'BUKU') {
     if (!nextPenerbit) {
-      throw BadRequestError("Untuk publikasi berjenis 'BUKU', field 'penerbit' wajib diisi.");
+      throw BadRequestError('Nama penerbit wajib diisi untuk publikasi buku.');
     }
     if (!nextNamaJurnal) {
       nextNamaJurnal = nextPenerbit || '-';
     }
   } else if (!nextNamaJurnal) {
-    throw BadRequestError(
-      `Untuk publikasi berjenis '${syncedJenis}', field 'nama_jurnal' wajib diisi.`
-    );
+    throw BadRequestError('Nama jurnal atau forum publikasi wajib diisi.');
   }
 
   const nextDoi = body.doi !== undefined ? toOptionalString(body.doi) ?? null : existing.doi;
@@ -382,7 +372,7 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
       select: { publikasi_id: true },
     });
     if (duplicateDoi) {
-      throw BadRequestError(`DOI '${nextDoi}' sudah terdaftar pada publikasi karya aktif lainnya.`);
+      throw BadRequestError('Nomor DOI sudah terdaftar pada publikasi lain.');
     }
   }
 
@@ -394,7 +384,7 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
         select: { penelitian_id: true },
       });
       if (!pen) {
-        throw BadRequestError('Referensi penelitian_id tidak ditemukan.');
+        throw BadRequestError('Data penelitian terkait tidak ditemukan.');
       }
     }
   }
@@ -421,17 +411,12 @@ export async function editPublikasi(req: Request, res: Response): Promise<Respon
       if (doc.dokumen_id) {
         const prev = existingDocMap.get(doc.dokumen_id);
         if (!prev) {
-          throw BadRequestError(
-            `Dokumen dengan dokumen_id '${doc.dokumen_id}' tidak ditemukan pada publikasi ini.`
-          );
+          throw BadRequestError('Dokumen yang dipilih tidak ditemukan.');
         }
         retainedIds.add(doc.dokumen_id);
         const effectiveFile = doc.uploadedFilePath ?? prev.file;
-        const effectiveLink = doc.tautan_dok !== null ? doc.tautan_dok : prev.tautan_dok;
-        if (!effectiveFile && !effectiveLink) {
-          throw BadRequestError(
-            `Dokumen '${doc.nama_dok}' wajib memiliki minimal salah satu antara file atau tautan_dok.`
-          );
+        if (!effectiveFile) {
+          throw BadRequestError('Berkas dokumen wajib diunggah.');
         }
         if (doc.uploadedFilePath && prev.file && prev.file !== doc.uploadedFilePath) {
           oldFilesToDelete.push(prev.file);
@@ -576,15 +561,11 @@ export async function deletePublikasi(req: Request, res: Response): Promise<Resp
 
   const { is_owner } = computeKaryaOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang memiliki akses untuk menghapus publikasi karya ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError(
-      'Publikasi karya yang sudah disetujui (Approved) tidak dapat dihapus oleh pengusul.'
-    );
+    throw ForbiddenError('Data publikasi yang telah disetujui tidak dapat dihapus.');
   }
 
   await prisma.$transaction(async (tx) => {
@@ -621,7 +602,7 @@ export async function addDokumenPublikasi(req: Request, res: Response): Promise<
 
   const publikasiId = toOptionalString(body.publikasi_id);
   if (!publikasiId) {
-    throw BadRequestError("Field 'publikasi_id' wajib diisi.");
+    throw BadRequestError('Data publikasi wajib dipilih.');
   }
 
   const publikasi = await prisma.publikasiKarya.findFirst({
@@ -635,31 +616,26 @@ export async function addDokumenPublikasi(req: Request, res: Response): Promise<
 
   const { is_owner } = computeKaryaOwnership(publikasi, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat menambah dokumen publikasi.'
-    );
+    throw ForbiddenError();
   }
 
   if (publikasi.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Publikasi karya yang sudah disetujui tidak dapat ditambah dokumen.');
+    throw ForbiddenError('Data publikasi yang telah disetujui tidak dapat diubah.');
   }
 
   const namaDok = toOptionalString(body.nama_dok);
   if (!namaDok) {
-    throw BadRequestError("Field 'nama_dok' wajib diisi.");
+    throw BadRequestError('Nama dokumen wajib diisi.');
   }
 
-  const uploadedFile = files[0];
-  const filePath = uploadedFile
-    ? toStoredPublicPath('dokumen-publikasi-karya', uploadedFile.filename)
-    : null;
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (!uploadedFile || uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
+  }
+
+  const filePath = toStoredPublicPath('dokumen-publikasi-karya', uploadedFile.filename);
   const tautanDok = toOptionalString(body.tautan_dok) ?? null;
-
-  if (!filePath && !tautanDok) {
-    throw BadRequestError(
-      "Wajib melampirkan minimal salah satu antara berkas 'file' atau 'tautan_dok'."
-    );
-  }
 
   const created = await prisma.$transaction(async (tx) => {
     if (publikasi.status === 2) {
@@ -704,7 +680,7 @@ export async function detailDokumenPublikasi(req: Request, res: Response): Promi
   }
 
   if (!canViewKarya(doc.publikasi, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat dokumen ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   const { publikasi: _pub, ...docData } = doc;
@@ -732,26 +708,26 @@ export async function editDokumenPublikasi(req: Request, res: Response): Promise
 
   const { is_owner } = computeKaryaOwnership(doc.publikasi, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat mengubah dokumen publikasi.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.publikasi.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada publikasi yang sudah disetujui tidak dapat diubah.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat diubah.');
   }
 
-  const uploadedFile = files[0];
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (uploadedFile && uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen yang diunggah tidak boleh kosong.');
+  }
   const nextFile = uploadedFile
     ? toStoredPublicPath('dokumen-publikasi-karya', uploadedFile.filename)
     : doc.file;
   const nextTautan =
     body.tautan_dok !== undefined ? toOptionalString(body.tautan_dok) ?? null : doc.tautan_dok;
 
-  if (!nextFile && !nextTautan) {
-    throw BadRequestError(
-      "Dokumen wajib memiliki minimal salah satu antara 'file' atau 'tautan_dok'."
-    );
+  if (!nextFile) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
   }
 
   const oldFileToDelete = uploadedFile && doc.file ? doc.file : null;
@@ -809,13 +785,11 @@ export async function deleteDokumenPublikasi(req: Request, res: Response): Promi
 
   const { is_owner } = computeKaryaOwnership(doc.publikasi, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat menghapus dokumen publikasi.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.publikasi.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada publikasi yang sudah disetujui tidak dapat dihapus.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat dihapus.');
   }
 
   const docCount = await prisma.dokumenPublikasi.count({

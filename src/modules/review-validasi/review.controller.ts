@@ -36,9 +36,7 @@ function parseModulParam(rawModul: string): {
   if (lower === 'hki') {
     return { key: 'hki', enumVal: TargetModulReview.HKI };
   }
-  throw BadRequestError(
-    `Parameter modul '${rawModul}' tidak valid. Gunakan: 'penelitian', 'publikasi-karya', atau 'hki'.`
-  );
+  throw BadRequestError('Kategori layanan yang diminta tidak valid.');
 }
 
 function getRoleSaatAksi(user: AuthUser): string {
@@ -58,7 +56,7 @@ function parseRolePengusulFilter(rawRole: string | null | undefined): Role | und
   const cleaned = rawRole.trim().toLowerCase();
   if (cleaned === 'dosen') return Role.Dosen;
   if (cleaned === 'mahasiswa') return Role.Mahasiswa;
-  throw BadRequestError("Filter 'role_pengusul' hanya boleh bernilai 'Dosen' atau 'Mahasiswa'.");
+  throw BadRequestError('Parameter penyaringan tidak valid.');
 }
 
 // ============================================================================
@@ -359,9 +357,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
     );
 
     if (item.status === 1) {
-      throw BadRequestError(
-        'Data penelitian ini sudah berstatus Diterima (Approved). Poin tidak dapat didistribusikan ganda.'
-      );
+      throw BadRequestError('Pengajuan ini telah disetujui sebelumnya.');
     }
 
     const effectivePoint = overridePoint !== undefined ? overridePoint : item.point;
@@ -397,7 +393,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
       return { updated, point_awarded: effectivePoint, recipients };
     });
 
-    return sendSuccess(res, 'Penelitian berhasil disetujui (Approved) dan poin telah didistribusikan.', result);
+    return sendSuccess(res, 'Pengajuan penelitian berhasil disetujui.', result);
   }
 
   if (key === 'publikasi-karya') {
@@ -414,9 +410,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
     );
 
     if (item.status === 1) {
-      throw BadRequestError(
-        'Publikasi karya ini sudah berstatus Diterima (Approved). Poin tidak dapat didistribusikan ganda.'
-      );
+      throw BadRequestError('Pengajuan ini telah disetujui sebelumnya.');
     }
 
     const pointToAward = item.kategori.point;
@@ -451,11 +445,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
       return { updated, point_awarded: pointToAward, recipients };
     });
 
-    return sendSuccess(
-      res,
-      'Publikasi karya berhasil disetujui (Approved) dan poin telah didistribusikan.',
-      result
-    );
+    return sendSuccess(res, 'Pengajuan publikasi karya berhasil disetujui.', result);
   }
 
   const item = await prisma.hki.findFirst({
@@ -471,9 +461,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
   );
 
   if (item.status === 1) {
-    throw BadRequestError(
-      'Data HKI ini sudah berstatus Diterima (Approved). Poin tidak dapat didistribusikan ganda.'
-    );
+    throw BadRequestError('Pengajuan ini telah disetujui sebelumnya.');
   }
 
   const pointToAward = item.kategori.point;
@@ -508,7 +496,7 @@ export async function approveSubmission(req: Request, res: Response): Promise<Re
     return { updated, point_awarded: pointToAward, recipients };
   });
 
-  return sendSuccess(res, 'Data HKI berhasil disetujui (Approved) dan poin telah didistribusikan.', result);
+  return sendSuccess(res, 'Pengajuan HKI berhasil disetujui.', result);
 }
 
 // ============================================================================
@@ -576,7 +564,7 @@ export async function rejectSubmission(req: Request, res: Response): Promise<Res
       };
     });
 
-    return sendSuccess(res, 'Pengajuan penelitian telah ditolak (Rejected).', result);
+    return sendSuccess(res, 'Pengajuan penelitian telah ditolak.', result);
   }
 
   if (key === 'publikasi-karya') {
@@ -629,7 +617,7 @@ export async function rejectSubmission(req: Request, res: Response): Promise<Res
       };
     });
 
-    return sendSuccess(res, 'Pengajuan publikasi karya telah ditolak (Rejected).', result);
+    return sendSuccess(res, 'Pengajuan publikasi karya telah ditolak.', result);
   }
 
   const item = await prisma.hki.findFirst({
@@ -681,5 +669,5 @@ export async function rejectSubmission(req: Request, res: Response): Promise<Res
     };
   });
 
-  return sendSuccess(res, 'Pengajuan HKI telah ditolak (Rejected).', result);
+  return sendSuccess(res, 'Pengajuan HKI telah ditolak.', result);
 }

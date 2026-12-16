@@ -89,7 +89,7 @@ export async function opsiJenisHki(_req: Request, res: Response): Promise<Respon
     jenis_hki: jenis,
     auto_kategori: mapJenisHkiToNamaKategori(jenis),
   }));
-  return sendSuccess(res, 'Berhasil mengambil 13 opsi jenis HKI standar SISTER.', options);
+  return sendSuccess(res, 'Daftar jenis HKI berhasil dimuat.', options);
 }
 
 /**
@@ -174,7 +174,7 @@ export async function detailHki(req: Request, res: Response): Promise<Response> 
   }
 
   if (!canViewHki(item, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat detail HKI ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   return sendSuccess(res, 'Berhasil mengambil detail Kekayaan Intelektual (HKI).', {
@@ -195,13 +195,13 @@ export async function addHki(req: Request, res: Response): Promise<Response> {
 
   const rawJenisHki = toOptionalString(body.jenis_hki ?? body.jenis_kekayaan_intelektual);
   if (!rawJenisHki) {
-    throw BadRequestError("Field 'jenis_hki' wajib diisi.");
+    throw BadRequestError('Jenis kekayaan intelektual wajib dipilih.');
   }
   const jenisHki = normalizeAndValidateJenisHki(rawJenisHki);
 
   const judulHki = toOptionalString(body.judul_hki ?? body.judul);
   if (!judulHki) {
-    throw BadRequestError("Field 'judul_hki' wajib diisi.");
+    throw BadRequestError('Judul kekayaan intelektual wajib diisi.');
   }
 
   const kategoriId = await resolveKategoriHkiId(
@@ -216,7 +216,7 @@ export async function addHki(req: Request, res: Response): Promise<Response> {
       select: { penelitian_id: true },
     });
     if (!pen) {
-      throw BadRequestError('Referensi penelitian_id (aktivitas litabmas) tidak ditemukan.');
+      throw BadRequestError('Data penelitian terkait tidak ditemukan.');
     }
   }
 
@@ -309,13 +309,11 @@ export async function editHki(req: Request, res: Response): Promise<Response> {
 
   const { is_owner } = computeHkiOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang memiliki akses untuk mengubah data HKI ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Data HKI yang sudah disetujui (Approved) tidak dapat diubah kembali.');
+    throw ForbiddenError('Data HKI yang telah disetujui tidak dapat diubah.');
   }
 
   const rawJenisInput = toOptionalString(body.jenis_hki ?? body.jenis_kekayaan_intelektual);
@@ -338,7 +336,7 @@ export async function editHki(req: Request, res: Response): Promise<Response> {
         select: { penelitian_id: true },
       });
       if (!pen) {
-        throw BadRequestError('Referensi penelitian_id tidak ditemukan.');
+        throw BadRequestError('Data penelitian terkait tidak ditemukan.');
       }
     }
   }
@@ -370,17 +368,12 @@ export async function editHki(req: Request, res: Response): Promise<Response> {
       if (doc.dokumen_id) {
         const prev = existingDocMap.get(doc.dokumen_id);
         if (!prev) {
-          throw BadRequestError(
-            `Dokumen dengan dokumen_id '${doc.dokumen_id}' tidak ditemukan pada data HKI ini.`
-          );
+          throw BadRequestError('Dokumen yang dipilih tidak ditemukan.');
         }
         retainedIds.add(doc.dokumen_id);
         const effectiveFile = doc.uploadedFilePath ?? prev.file;
-        const effectiveLink = doc.tautan_dok !== null ? doc.tautan_dok : prev.tautan_dok;
-        if (!effectiveFile && !effectiveLink) {
-          throw BadRequestError(
-            `Dokumen '${doc.nama_dok}' wajib memiliki minimal salah satu antara file atau tautan_dok.`
-          );
+        if (!effectiveFile) {
+          throw BadRequestError('Berkas dokumen wajib diunggah.');
         }
         if (doc.uploadedFilePath && prev.file && prev.file !== doc.uploadedFilePath) {
           oldFilesToDelete.push(prev.file);
@@ -522,15 +515,11 @@ export async function deleteHki(req: Request, res: Response): Promise<Response> 
 
   const { is_owner } = computeHkiOwnership(existing, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang memiliki akses untuk menghapus data HKI ini.'
-    );
+    throw ForbiddenError();
   }
 
   if (existing.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError(
-      'Data HKI yang sudah disetujui (Approved) tidak dapat dihapus oleh pengusul.'
-    );
+    throw ForbiddenError('Data HKI yang telah disetujui tidak dapat dihapus.');
   }
 
   await prisma.$transaction(async (tx) => {
@@ -565,7 +554,7 @@ export async function addDokumenHki(req: Request, res: Response): Promise<Respon
 
   const hkiId = toOptionalString(body.hki_id);
   if (!hkiId) {
-    throw BadRequestError("Field 'hki_id' wajib diisi.");
+    throw BadRequestError('Data HKI wajib dipilih.');
   }
 
   const hki = await prisma.hki.findFirst({
@@ -579,31 +568,26 @@ export async function addDokumenHki(req: Request, res: Response): Promise<Respon
 
   const { is_owner } = computeHkiOwnership(hki, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat menambah dokumen HKI.'
-    );
+    throw ForbiddenError();
   }
 
   if (hki.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Data HKI yang sudah disetujui tidak dapat ditambah dokumen.');
+    throw ForbiddenError('Data HKI yang telah disetujui tidak dapat diubah.');
   }
 
   const namaDok = toOptionalString(body.nama_dok);
   if (!namaDok) {
-    throw BadRequestError("Field 'nama_dok' wajib diisi.");
+    throw BadRequestError('Nama dokumen wajib diisi.');
   }
 
-  const uploadedFile = files[0];
-  const filePath = uploadedFile
-    ? toStoredPublicPath('dokumen-hki', uploadedFile.filename)
-    : null;
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (!uploadedFile || uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
+  }
+
+  const filePath = toStoredPublicPath('dokumen-hki', uploadedFile.filename);
   const tautanDok = toOptionalString(body.tautan_dok) ?? null;
-
-  if (!filePath && !tautanDok) {
-    throw BadRequestError(
-      "Wajib melampirkan minimal salah satu antara berkas 'file' atau 'tautan_dok'."
-    );
-  }
 
   const created = await prisma.$transaction(async (tx) => {
     if (hki.status === 2) {
@@ -648,7 +632,7 @@ export async function detailDokumenHki(req: Request, res: Response): Promise<Res
   }
 
   if (!canViewHki(doc.hki, user)) {
-    throw ForbiddenError('Anda tidak memiliki hak akses untuk melihat dokumen ini.');
+    throw ForbiddenError('Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.');
   }
 
   const { hki: _h, ...docData } = doc;
@@ -676,26 +660,26 @@ export async function editDokumenHki(req: Request, res: Response): Promise<Respo
 
   const { is_owner } = computeHkiOwnership(doc.hki, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat mengubah dokumen HKI.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.hki.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada data HKI yang sudah disetujui tidak dapat diubah.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat diubah.');
   }
 
-  const uploadedFile = files[0];
+  const uploadedFile =
+    files.find((f) => f.fieldname === 'file' || f.fieldname === 'dokumen_file_0') ?? files[0];
+  if (uploadedFile && uploadedFile.size === 0) {
+    throw BadRequestError('Berkas dokumen yang diunggah tidak boleh kosong.');
+  }
   const nextFile = uploadedFile
     ? toStoredPublicPath('dokumen-hki', uploadedFile.filename)
     : doc.file;
   const nextTautan =
     body.tautan_dok !== undefined ? toOptionalString(body.tautan_dok) ?? null : doc.tautan_dok;
 
-  if (!nextFile && !nextTautan) {
-    throw BadRequestError(
-      "Dokumen wajib memiliki minimal salah satu antara 'file' atau 'tautan_dok'."
-    );
+  if (!nextFile) {
+    throw BadRequestError('Berkas dokumen wajib diunggah.');
   }
 
   const oldFileToDelete = uploadedFile && doc.file ? doc.file : null;
@@ -753,13 +737,11 @@ export async function deleteDokumenHki(req: Request, res: Response): Promise<Res
 
   const { is_owner } = computeHkiOwnership(doc.hki, user);
   if (!is_owner) {
-    throw ForbiddenError(
-      'Hanya Pembuat atau Corresponding Author yang dapat menghapus dokumen HKI.'
-    );
+    throw ForbiddenError();
   }
 
   if (doc.hki.status === 1 && user.role !== Role.Admin) {
-    throw ForbiddenError('Dokumen pada data HKI yang sudah disetujui tidak dapat dihapus.');
+    throw ForbiddenError('Dokumen pada data yang telah disetujui tidak dapat dihapus.');
   }
 
   const docCount = await prisma.dokumenHki.count({

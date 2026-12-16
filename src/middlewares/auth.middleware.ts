@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { prisma, Role } from '../config/prisma';
 import { env } from '../config/env';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors';
+import { isSessionActive } from '../utils/session.store';
 
 export interface AuthUser {
   user_id: string;
@@ -11,12 +12,14 @@ export interface AuthUser {
   nidn: string | null;
   npm: string | null;
   nama_lengkap: string;
+  session_id: string;
 }
 
 export interface JwtPayloadData {
   user_id: string;
   email: string;
   role: Role;
+  session_id?: string;
 }
 
 declare global {
@@ -35,19 +38,23 @@ export async function authenticate(
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw UnauthorizedError('Token autentikasi (Bearer Token) wajib disertakan.');
+      throw UnauthorizedError('Sesi tidak ditemukan. Silakan masuk terlebih dahulu.');
     }
 
     const token = authHeader.slice(7).trim();
     if (!token) {
-      throw UnauthorizedError('Token autentikasi kosong.');
+      throw UnauthorizedError('Sesi tidak ditemukan. Silakan masuk terlebih dahulu.');
     }
 
     let decoded: JwtPayloadData;
     try {
       decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayloadData;
     } catch {
-      throw UnauthorizedError('Token autentikasi tidak valid atau telah kedaluwarsa.');
+      throw UnauthorizedError('Sesi telah berakhir atau tidak valid. Silakan masuk kembali.');
+    }
+
+    if (!decoded.session_id || !isSessionActive(decoded.session_id, decoded.user_id)) {
+      throw UnauthorizedError('Sesi telah berakhir atau tidak valid. Silakan masuk kembali.');
     }
 
     const dbUser = await prisma.user.findFirst({
@@ -64,7 +71,7 @@ export async function authenticate(
     });
 
     if (!dbUser) {
-      throw UnauthorizedError('Akun pengguna tidak aktif atau tidak ditemukan.');
+      throw UnauthorizedError('Sesi telah berakhir atau tidak valid. Silakan masuk kembali.');
     }
 
     req.user = {
@@ -74,6 +81,7 @@ export async function authenticate(
       nidn: dbUser.nidn,
       npm: dbUser.npm,
       nama_lengkap: dbUser.profile?.nama_lengkap || dbUser.email,
+      session_id: decoded.session_id,
     };
 
     next();
@@ -88,19 +96,12 @@ export function authorizeRoles(...allowedRoles: Role[]) {
       return next(UnauthorizedError());
     }
     if (!allowedRoles.includes(req.user.role)) {
-      return next(
-        ForbiddenError(
-          `Akses ditolak. Endpoint ini hanya diizinkan untuk role: ${allowedRoles.join(', ')}.`
-        )
-      );
+      return next(ForbiddenError());
     }
     next();
   };
 }
 
-/**
- * Guard untuk LPPM, Reviewer (role murni), dan Admin.
- */
 export function canReview(req: Request, _res: Response, next: NextFunction): void {
   if (!req.user) {
     return next(UnauthorizedError());
@@ -112,21 +113,12 @@ export function canReview(req: Request, _res: Response, next: NextFunction): voi
     req.user.role === Role.Admin;
 
   if (!allowed) {
-    return next(
-      ForbiddenError(
-        'Akses ditolak. Hanya LPPM, Reviewer, atau Admin yang dapat mengakses fitur review & validasi.'
-      )
-    );
+    return next(ForbiddenError());
   }
 
   next();
 }
 
-/**
- * Guard mutasi modul Penelitian:
- * - Mahasiswa ditolak eksplisit 403 dengan pesan read-only.
- * - Hanya Dosen dan Admin yang boleh melakukan mutasi pada endpoint Penelitian.
- */
 export function guardPenelitianMutation(
   req: Request,
   _res: Response,
@@ -136,25 +128,13 @@ export function guardPenelitianMutation(
     return next(UnauthorizedError());
   }
 
-  if (req.user.role === Role.Mahasiswa) {
-    return next(
-      ForbiddenError('Mahasiswa hanya memiliki akses lihat (read-only) pada modul Penelitian.')
-    );
-  }
-
   if (req.user.role !== Role.Dosen && req.user.role !== Role.Admin) {
-    return next(
-      ForbiddenError('Hanya Dosen dan Admin yang dapat menambah atau mengelola data Penelitian.')
-    );
+    return next(ForbiddenError());
   }
 
   next();
 }
 
-/**
- * Guard mutasi modul Publikasi Karya & HKI:
- * - Diizinkan untuk Dosen, Mahasiswa, dan Admin (LPPM & Reviewer hanya mereview melalui /api/review).
- */
 export function guardKaryaMutation(
   req: Request,
   _res: Response,
@@ -169,11 +149,7 @@ export function guardKaryaMutation(
     req.user.role !== Role.Mahasiswa &&
     req.user.role !== Role.Admin
   ) {
-    return next(
-      ForbiddenError(
-        'Hanya Dosen, Mahasiswa, atau Admin yang dapat menambah atau mengelola Publikasi Karya & HKI.'
-      )
-    );
+    return next(ForbiddenError());
   }
 
   next();
